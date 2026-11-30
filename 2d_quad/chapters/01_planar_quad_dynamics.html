@@ -91,12 +91,19 @@ window.Quarto = {
   </ul></li>
   <li><a href="#рівняння-руху" id="toc-рівняння-руху" class="nav-link" data-scroll-target="#рівняння-руху"><span class="header-section-number">5</span> Рівняння руху</a></li>
   <li><a href="#розподіл-керування" id="toc-розподіл-керування" class="nav-link" data-scroll-target="#розподіл-керування"><span class="header-section-number">6</span> Розподіл керування</a></li>
-  <li><a href="#форма-простору-станів" id="toc-форма-простору-станів" class="nav-link" data-scroll-target="#форма-простору-станів"><span class="header-section-number">7</span> Форма простору станів</a>
+  <li><a href="#мотори-та-гвинти" id="toc-мотори-та-гвинти" class="nav-link" data-scroll-target="#мотори-та-гвинти"><span class="header-section-number">7</span> Мотори та гвинти</a>
   <ul class="collapse">
-  <li><a href="#дискретизація-метод-ейлера" id="toc-дискретизація-метод-ейлера" class="nav-link" data-scroll-target="#дискретизація-метод-ейлера"><span class="header-section-number">7.1</span> Дискретизація (метод Ейлера)</a></li>
+  <li><a href="#тяга-як-квадрат-обертів" id="toc-тяга-як-квадрат-обертів" class="nav-link" data-scroll-target="#тяга-як-квадрат-обертів"><span class="header-section-number">7.1</span> Тяга як квадрат обертів</a></li>
+  <li><a href="#мотор-не-реагує-миттєво" id="toc-мотор-не-реагує-миттєво" class="nav-link" data-scroll-target="#мотор-не-реагує-миттєво"><span class="header-section-number">7.2</span> Мотор не реагує миттєво</a></li>
+  <li><a href="#тяга-обмежена" id="toc-тяга-обмежена" class="nav-link" data-scroll-target="#тяга-обмежена"><span class="header-section-number">7.3</span> Тяга обмежена</a></li>
+  <li><a href="#у-коді" id="toc-у-коді" class="nav-link" data-scroll-target="#у-коді"><span class="header-section-number">7.4</span> У коді</a></li>
   </ul></li>
-  <li><a href="#рівновага-при-зависанні-та-лінеаризація" id="toc-рівновага-при-зависанні-та-лінеаризація" class="nav-link" data-scroll-target="#рівновага-при-зависанні-та-лінеаризація"><span class="header-section-number">8</span> Рівновага при зависанні та лінеаризація</a></li>
-  <li><a href="#підсумок" id="toc-підсумок" class="nav-link" data-scroll-target="#підсумок"><span class="header-section-number">9</span> Підсумок</a></li>
+  <li><a href="#форма-простору-станів" id="toc-форма-простору-станів" class="nav-link" data-scroll-target="#форма-простору-станів"><span class="header-section-number">8</span> Форма простору станів</a>
+  <ul class="collapse">
+  <li><a href="#дискретизація-метод-ейлера" id="toc-дискретизація-метод-ейлера" class="nav-link" data-scroll-target="#дискретизація-метод-ейлера"><span class="header-section-number">8.1</span> Дискретизація (метод Ейлера)</a></li>
+  </ul></li>
+  <li><a href="#рівновага-при-зависанні-та-лінеаризація" id="toc-рівновага-при-зависанні-та-лінеаризація" class="nav-link" data-scroll-target="#рівновага-при-зависанні-та-лінеаризація"><span class="header-section-number">9</span> Рівновага при зависанні та лінеаризація</a></li>
+  <li><a href="#підсумок" id="toc-підсумок" class="nav-link" data-scroll-target="#підсумок"><span class="header-section-number">10</span> Підсумок</a></li>
   </ul>
 </nav>
 </div>
@@ -321,8 +328,45 @@ u_2 = \frac{T}{2} - \frac{M_y}{2r}.
 \]</span></p>
 <p>Зверніть увагу на структуру: <span class="math inline">\(M_y\)</span> безпосередньо керує <span class="math inline">\(\theta\)</span>, <span class="math inline">\(\theta\)</span> задає напрямок тяги, а тяга керує <span class="math inline">\(x\)</span> і <span class="math inline">\(z\)</span>. Цей каскад (<span class="math inline">\(M_y \to \theta \to \ddot{x}\)</span>) є основою вкладених регуляторів (кутова швидкість → кут → прискорення → швидкість → положення), які ми побудуємо в наступних розділах.</p>
 </section>
-<section id="форма-простору-станів" class="level1" data-number="7">
-<h1 data-number="7"><span class="header-section-number">7</span> Форма простору станів</h1>
+<section id="мотори-та-гвинти" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Мотори та гвинти</h1>
+<p>Досі ми вважали, що тяги <span class="math inline">\(u_1\)</span>, <span class="math inline">\(u_2\)</span> можна задати миттєво і будь-якими. Справжні мотори мають три обмеження, і всі три важливі для керування.</p>
+<section id="тяга-як-квадрат-обертів" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="тяга-як-квадрат-обертів"><span class="header-section-number">7.1</span> Тяга як квадрат обертів</h2>
+<p>Гвинт, що обертається з кутовою швидкістю <span class="math inline">\(\omega\)</span>, створює тягу</p>
+<p><span class="math display">\[
+u = k_f\,\omega^2 ,
+\]</span></p>
+<p>де <span class="math inline">\(k_f\)</span> залежить від гвинта і густини повітря. Автопілот керує не тягою, а обертами, тому щоб отримати потрібну <span class="math inline">\(u_i\)</span>, він обчислює <span class="math inline">\(\omega_i = \sqrt{u_i / k_f}\)</span>. Крім тяги, гвинт створює реактивний момент навколо своєї осі (теж <span class="math inline">\(\propto \omega^2\)</span>). У площині моменти двох роторів гасять один одного, а в 3D саме ними керують поворотом навколо вертикалі.</p>
+</section>
+<section id="мотор-не-реагує-миттєво" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="мотор-не-реагує-миттєво"><span class="header-section-number">7.2</span> Мотор не реагує миттєво</h2>
+<p>Ротор з гвинтом має інерцію: щоб змінити оберти, мотор мусить розкрутити або загальмувати гвинт. Найпростіша модель — ланка першого порядку:</p>
+<p><span class="math display">\[
+\dot{u}_i = \frac{u_{i,\text{cmd}} - u_i}{\tau_m} ,
+\]</span></p>
+<p>де <span class="math inline">\(u_{i,\text{cmd}}\)</span> — команда, <span class="math inline">\(\tau_m\)</span> — стала часу мотора, типово <span class="math inline">\(20\)</span>–<span class="math inline">\(50\)</span> мс. Через <span class="math inline">\(\tau_m\)</span> тяга досягає 63% від нового значення, через <span class="math inline">\(3\tau_m\)</span> — 95%.</p>
+</section>
+<section id="тяга-обмежена" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="тяга-обмежена"><span class="header-section-number">7.3</span> Тяга обмежена</h2>
+<p>Гвинт може лише тягнути, і не сильніше за певну межу:</p>
+<p><span class="math display">\[
+0 \leq u_i \leq u_{max} .
+\]</span></p>
+<p>Відношення максимальної тяги до ваги (<em>thrust-to-weight</em>) у типового квадрокоптера близько 2: на зависанні мотори працюють приблизно на половину. Для нашої моделі це <span class="math inline">\(u_{max} = mg = 9.81\)</span> Н на ротор.</p>
+<p>Межа тяги обмежує й момент. Щоб зберегти тягу зависання <span class="math inline">\(T = mg\)</span>, кожен ротор має працювати на <span class="math inline">\(mg/2\)</span>, і момент можна створити, лише змінюючи їх симетрично в межах <span class="math inline">\([0, u_{max}]\)</span>:</p>
+<p><span class="math display">\[
+|M_y| \leq 2r\left(u_{max} - \tfrac{mg}{2}\right) = 4.9 \text{ Н·м} .
+\]</span></p>
+<p>Чим більше тяги треба на набір висоти, тим менше лишається на повороти. Що робити, коли регулятор просить неможливого, — у <a href="02_planar_quad_control.html">розділі 2</a>.</p>
+</section>
+<section id="у-коді" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="у-коді"><span class="header-section-number">7.4</span> У коді</h2>
+<p>У <a href="../quad_2d.py"><code>quad_2d.py</code></a> і веб-симуляторі мотори за замовчуванням ідеальні: миттєві й без обмежень. Так простіше розбиратися з рівняннями в розділах 1–2. Реалістичні мотори вмикаються параметрами <code>Quad2D(u_max=9.81, motor_tau=0.05)</code>.</p>
+</section>
+</section>
+<section id="форма-простору-станів" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Форма простору станів</h1>
 <p>Стан і вхід:</p>
 <p><span class="math display">\[
 \mathbf{s} = \begin{bmatrix} x &amp; z &amp; \theta &amp; \dot{x} &amp; \dot{z} &amp; \dot{\theta} \end{bmatrix}^\top,
@@ -340,8 +384,8 @@ g - \dfrac{T}{m}\cos\theta \\[6pt]
 \dfrac{M_y}{I_{yy}}
 \end{bmatrix}.
 \]</span></p>
-<section id="дискретизація-метод-ейлера" class="level2" data-number="7.1">
-<h2 data-number="7.1" class="anchored" data-anchor-id="дискретизація-метод-ейлера"><span class="header-section-number">7.1</span> Дискретизація (метод Ейлера)</h2>
+<section id="дискретизація-метод-ейлера" class="level2" data-number="8.1">
+<h2 data-number="8.1" class="anchored" data-anchor-id="дискретизація-метод-ейлера"><span class="header-section-number">8.1</span> Дискретизація (метод Ейлера)</h2>
 <p>Симулятор інтегрує з кроком <span class="math inline">\(\Delta t\)</span> (напівнеявний метод Ейлера — спочатку оновлюються швидкості, потім положення з новими швидкостями):</p>
 <p><span class="math display">\[
 \begin{aligned}
@@ -352,8 +396,8 @@ g - \dfrac{T}{m}\cos\theta \\[6pt]
 \]</span></p>
 </section>
 </section>
-<section id="рівновага-при-зависанні-та-лінеаризація" class="level1" data-number="8">
-<h1 data-number="8"><span class="header-section-number">8</span> Рівновага при зависанні та лінеаризація</h1>
+<section id="рівновага-при-зависанні-та-лінеаризація" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Рівновага при зависанні та лінеаризація</h1>
 <p>При зависанні: <span class="math inline">\(\theta^* = 0\)</span>, <span class="math inline">\(\dot{\mathbf{q}}^* = 0\)</span>, <span class="math inline">\(T^* = mg\)</span>, <span class="math inline">\(M_y^* = 0\)</span>.</p>
 <p>Для малих відхилень <span class="math inline">\(\delta T = T - mg\)</span> і малих кутів (<span class="math inline">\(\sin\theta \approx \theta\)</span>, <span class="math inline">\(\cos\theta \approx 1\)</span>):</p>
 <p><span class="math display">\[
@@ -370,9 +414,13 @@ g - \dfrac{T}{m}\cos\theta \\[6pt]
 \xrightarrow{-g} \ddot{x} \to \dot{x} \to x\)</span>.</li>
 </ul>
 </section>
-<section id="підсумок" class="level1" data-number="9">
-<h1 data-number="9"><span class="header-section-number">9</span> Підсумок</h1>
+<section id="підсумок" class="level1" data-number="10">
+<h1 data-number="10"><span class="header-section-number">10</span> Підсумок</h1>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 58%">
+<col style="width: 41%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Величина</th>
@@ -409,6 +457,10 @@ g - \dfrac{T}{m}\cos\theta \\[6pt]
 <td><span class="math inline">\(T^* = mg\)</span></td>
 </tr>
 <tr class="even">
+<td>Тяга ротора</td>
+<td><span class="math inline">\(u = k_f\,\omega^2\)</span>, <span class="math inline">\(\;0 \leq u \leq u_{max}\)</span>, запізнення <span class="math inline">\(\tau_m\)</span></td>
+</tr>
+<tr class="odd">
 <td>Висота</td>
 <td><span class="math inline">\(h = -z\)</span></td>
 </tr>

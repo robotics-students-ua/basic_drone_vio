@@ -229,7 +229,7 @@ R(\theta) =
 <li>зміщення <span class="math inline">\(b_g\)</span> дає похибку, що росте лінійно: <span class="math inline">\(\delta\theta = b_g\,t\)</span>. Для <span class="math inline">\(b_g = 0.01\)</span> рад/с за 10 с похибка вже <span class="math inline">\(0.1\)</span> рад (<span class="math inline">\(\approx 5.7^\circ\)</span>);</li>
 <li>шум дає випадкове блукання: <span class="math inline">\(\sigma_\theta = \sigma_g\sqrt{t\,\Delta t}\)</span>.</li>
 </ul>
-<p>Гіроскоп — добрий на короткому інтервалі, акселерометр (там, де він працює) — на довгому. Поєднати їх — завдання фільтра Калмана (<a href="05_kalman_ekf.html">розділ 5</a>). Але для квадрокоптера в польоті акселерометр, як ми щойно бачили, про кут нічого не скаже, тож і фільтр з ним кута не врятує.</p>
+<p>Гіроскоп — добрий на короткому інтервалі, акселерометр (там, де він працює) — на довгому. Поєднати їх — завдання фільтра Калмана (<a href="04_kalman_filter.html">розділ 4</a>). Але для квадрокоптера в польоті акселерометр, як ми щойно бачили, про кут нічого не скаже, тож і фільтр з ним кута не врятує.</p>
 </section>
 <section id="положення-з-imu-інерціальна-навігація" class="level1" data-number="5">
 <h1 data-number="5"><span class="header-section-number">5</span> Положення з IMU: інерціальна навігація</h1>
@@ -346,7 +346,7 @@ R(\theta) =
 </section>
 <section id="що-далі" class="level1" data-number="7">
 <h1 data-number="7"><span class="header-section-number">7</span> Що далі</h1>
-<p>Наступні розділи будують відповідь крок за кроком. У <a href="04_camera_pose.html">розділі 4</a> камера дає положення й кут без дрейфу, але рідко і з власними слабкостями. У <a href="05_kalman_ekf.html">розділі 5</a> фільтр Калмана поєднує IMU із зовнішніми вимірюваннями, а поєднання IMU з камерою — це <strong>візуально-інерціальна одометрія (VIO)</strong>.</p>
+<p>Наступні розділи будують відповідь крок за кроком. У <a href="04_kalman_filter.html">розділі 4</a> фільтр Калмана навчиться зважувати кілька неточних датчиків, у <a href="05_ekf.html">розділі 5</a> він поєднає IMU з GPS для всього квадрокоптера, а в <a href="06_camera_pose.html">розділі 6</a> ми розберемо камеру. Поєднання IMU з камерою — це <strong>візуально-інерціальна одометрія (VIO)</strong>.</p>
 </section>
 <section id="підсумок" class="level1" data-number="8">
 <h1 data-number="8"><span class="header-section-number">8</span> Підсумок</h1>

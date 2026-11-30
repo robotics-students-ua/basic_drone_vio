@@ -120,8 +120,23 @@ window.Quarto = {
   <li><a href="#що-це-дає-пілоту-3" id="toc-що-це-дає-пілоту-3" class="nav-link" data-scroll-target="#що-це-дає-пілоту-3"><span class="header-section-number">7.3</span> Що це дає пілоту</a></li>
   </ul></li>
   <li><a href="#sec-timescale" id="toc-sec-timescale" class="nav-link" data-scroll-target="#sec-timescale"><span class="header-section-number">8</span> Розділення часових масштабів</a></li>
-  <li><a href="#обмеження-та-практичні-нюанси" id="toc-обмеження-та-практичні-нюанси" class="nav-link" data-scroll-target="#обмеження-та-практичні-нюанси"><span class="header-section-number">9</span> Обмеження та практичні нюанси</a></li>
-  <li><a href="#підсумок" id="toc-підсумок" class="nav-link" data-scroll-target="#підсумок"><span class="header-section-number">10</span> Підсумок</a></li>
+  <li><a href="#sec-wind" id="toc-sec-wind" class="nav-link" data-scroll-target="#sec-wind"><span class="header-section-number">9</span> Вітер і стала похибка</a></li>
+  <li><a href="#sec-integral" id="toc-sec-integral" class="nav-link" data-scroll-target="#sec-integral"><span class="header-section-number">10</span> Інтегральна складова</a>
+  <ul class="collapse">
+  <li><a href="#ідея" id="toc-ідея" class="nav-link" data-scroll-target="#ідея"><span class="header-section-number">10.1</span> Ідея</a></li>
+  <li><a href="#скільки-інтеграла-потрібно" id="toc-скільки-інтеграла-потрібно" class="nav-link" data-scroll-target="#скільки-інтеграла-потрібно"><span class="header-section-number">10.2</span> Скільки інтеграла потрібно</a></li>
+  <li><a href="#pid" id="toc-pid" class="nav-link" data-scroll-target="#pid"><span class="header-section-number">10.3</span> PID</a></li>
+  </ul></li>
+  <li><a href="#sec-saturation" id="toc-sec-saturation" class="nav-link" data-scroll-target="#sec-saturation"><span class="header-section-number">11</span> Насичення</a>
+  <ul class="collapse">
+  <li><a href="#межі-моторів" id="toc-межі-моторів" class="nav-link" data-scroll-target="#межі-моторів"><span class="header-section-number">11.1</span> Межі моторів</a></li>
+  <li><a href="#межа-нахилу" id="toc-межа-нахилу" class="nav-link" data-scroll-target="#межа-нахилу"><span class="header-section-number">11.2</span> Межа нахилу</a></li>
+  <li><a href="#накопичення-інтеграла-windup" id="toc-накопичення-інтеграла-windup" class="nav-link" data-scroll-target="#накопичення-інтеграла-windup"><span class="header-section-number">11.3</span> Накопичення інтеграла (windup)</a></li>
+  </ul></li>
+  <li><a href="#sec-motor-lag" id="toc-sec-motor-lag" class="nav-link" data-scroll-target="#sec-motor-lag"><span class="header-section-number">12</span> Запізнення моторів</a></li>
+  <li><a href="#що-ще-додають-у-справжніх-автопілотах" id="toc-що-ще-додають-у-справжніх-автопілотах" class="nav-link" data-scroll-target="#що-ще-додають-у-справжніх-автопілотах"><span class="header-section-number">13</span> Що ще додають у справжніх автопілотах</a></li>
+  <li><a href="#підсумок" id="toc-підсумок" class="nav-link" data-scroll-target="#підсумок"><span class="header-section-number">14</span> Підсумок</a></li>
+  <li><a href="#вправи" id="toc-вправи" class="nav-link" data-scroll-target="#вправи"><span class="header-section-number">15</span> Вправи</a></li>
   </ul>
 </nav>
 </div>
@@ -161,7 +176,8 @@ window.Quarto = {
 <ol type="1">
 <li>що буде, якщо керувати <span class="math inline">\(T\)</span> і <span class="math inline">\(M_y\)</span> напряму, і чому це майже неможливо;</li>
 <li>як каскад простих регуляторів робить апарат керованим;</li>
-<li>польотні режими, які з цього каскаду виходять: <strong>acro</strong>, <strong>stab</strong>, <strong>velocity</strong>, <strong>position</strong>.</li>
+<li>польотні режими, які з цього каскаду виходять: <strong>acro</strong>, <strong>stab</strong>, <strong>velocity</strong>, <strong>position</strong>;</li>
+<li>що заважає регуляторам у реальному світі — вітер, межі моторів, запізнення — і як з цим борються.</li>
 </ol>
 <p>Усі регулятори реалізовані в <a href="../quad_2d.py"><code>quad_2d.py</code></a>, а в <a href="../2.dynamics_online.py"><code>2.dynamics_online.py</code></a> їх можна спробувати з клавіатури (клавіша <code>m</code> перемикає режим).</p>
 <p>Позначення та знаки ті самі, що й у розділі 1: <span class="math inline">\(x\)</span> праворуч, <span class="math inline">\(z\)</span> вниз, <span class="math inline">\(y\)</span> до спостерігача, <span class="math inline">\(\theta &gt; 0\)</span> — ніс угору.</p>
@@ -212,7 +228,7 @@ x(t) \approx -\frac{g\,\varepsilon}{24\, I_{yy}}\,t^4 .
 </section>
 <section id="обмеження-тяги" class="level3" data-number="2.2.6">
 <h3 data-number="2.2.6" class="anchored" data-anchor-id="обмеження-тяги"><span class="header-section-number">2.2.6</span> Обмеження тяги</h3>
-<p>Ротори можуть лише тягнути: <span class="math inline">\(u_1, u_2 \geq 0\)</span>, і мають максимальну тягу. Отже, <span class="math inline">\(T\)</span> і <span class="math inline">\(M_y\)</span> не можна вибирати довільно — великий момент вимагає «забрати» тягу з одного ротора.</p>
+<p>Ротори можуть лише тягнути: <span class="math inline">\(u_1, u_2 \geq 0\)</span>, і мають максимальну тягу. Отже, <span class="math inline">\(T\)</span> і <span class="math inline">\(M_y\)</span> не можна вибирати довільно — великий момент вимагає «забрати» тягу з одного ротора (див. пункт <a href="#sec-saturation" class="quarto-xref">11</a>).</p>
 </section>
 </section>
 <section id="ідея-розвязку-каскад" class="level2" data-number="2.3">
@@ -438,19 +454,215 @@ a_{z,sp} = k_v\,(\dot{z}_{sp} - \dot{z}),
 <p>Практичне правило: кожен наступний контур має бути у <strong>3–5 разів</strong> повільнішим. У наших коефіцієнтах контури кутової швидкості та кута, а також кута та швидкості, розділені слабко (2 проти 2, 2 проти 1). Це навмисно повільні коефіцієнти для навчальної симуляції. На реальному апараті контур кутової швидкості налаштовують на десятки рад/с.</p>
 <p>Якщо розділення недостатнє, контури «б’ються» між собою: виникають коливання й перерегулювання. Це гарна вправа — збільшіть <span class="math inline">\(k_v\)</span> до 3–4 і подивіться, що станеться.</p>
 </section>
-<section id="обмеження-та-практичні-нюанси" class="level1" data-number="9">
-<h1 data-number="9"><span class="header-section-number">9</span> Обмеження та практичні нюанси</h1>
-<p>Регулятори в <code>quad_2d.py</code> навмисно спрощені. У реальному автопілоті (PX4, ArduPilot) додають:</p>
+<section id="sec-wind" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Вітер і стала похибка</h1>
+<p>Досі апарат літав у ідеальному світі. Додамо сталу горизонтальну силу <span class="math inline">\(d\)</span> — наприклад, вітер. Щоб утримати точку, апарат мусить постійно нахилятися проти вітру з прискоренням <span class="math inline">\(a_{x,sp} = -d/m\)</span>.</p>
+<p>Але П-регулятор створює команду лише тоді, коли є похибка. У сталому стані швидкість нульова, тож</p>
+<p><span class="math display">\[
+a_{x,sp} = k_v\,\dot{x}_{sp} = k_v k_x\,(x_{sp} - x) = -\frac{d}{m}
+\quad\Longrightarrow\quad
+\boxed{x - x_{sp} = \frac{d}{m\,k_v k_x}} .
+\]</span></p>
+<p>Апарат <strong>зноситься вітром і зупиняється на відстані</strong>, де похибки вистачає, щоб створити потрібну силу.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 75%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Збурення</th>
+<th>Стала похибка (П-регулятор)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>вітер <span class="math inline">\(d = 1\)</span> Н</td>
+<td><span class="math inline">\(x\)</span> зміщується на <strong>3.3 м</strong></td>
+</tr>
+<tr class="even">
+<td>маса на 20% більша (або слабкий акумулятор)</td>
+<td>висота на <strong>3.9 м</strong> нижча</td>
+</tr>
+</tbody>
+</table>
+<p>Обидва числа підтверджує симуляція. Збільшення коефіцієнтів зменшує похибку, але не прибирає її — і погіршує стійкість (пункт <a href="#sec-timescale" class="quarto-xref">8</a>).</p>
+</section>
+<section id="sec-integral" class="level1" data-number="10">
+<h1 data-number="10"><span class="header-section-number">10</span> Інтегральна складова</h1>
+<section id="ідея" class="level2" data-number="10.1">
+<h2 data-number="10.1" class="anchored" data-anchor-id="ідея"><span class="header-section-number">10.1</span> Ідея</h2>
+<p>Додамо до регулятора швидкості <strong>пам’ять</strong> — інтеграл похибки:</p>
+<p><span class="math display">\[
+a_{x,sp} = k_v\,e_v + k_i \int e_v\,dt,
+\qquad e_v = \dot{x}_{sp} - \dot{x} .
+\]</span></p>
+<p>Поки похибка є, інтеграл росте. Він зупиняється, лише коли похибка дорівнює нулю, — і тоді вже сам інтеграл дає силу проти вітру. Стала похибка зникає.</p>
+</section>
+<section id="скільки-інтеграла-потрібно" class="level2" data-number="10.2">
+<h2 data-number="10.2" class="anchored" data-anchor-id="скільки-інтеграла-потрібно"><span class="header-section-number">10.2</span> Скільки інтеграла потрібно</h2>
+<p>Вітер 1 Н, утримання точки, різні <span class="math inline">\(k_i\)</span>:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th><span class="math inline">\(k_i\)</span></th>
+<th>Похибка через 60 с</th>
+<th>Найбільше відхилення</th>
+<th>Час до ±5 см</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0 (П)</td>
+<td>3.33 м</td>
+<td>3.33 м</td>
+<td>—</td>
+</tr>
+<tr class="even">
+<td>0.3</td>
+<td>0</td>
+<td>1.9 м</td>
+<td>20 с</td>
+</tr>
+<tr class="odd">
+<td>0.5</td>
+<td>0</td>
+<td>1.7 м</td>
+<td>22 с</td>
+</tr>
+<tr class="even">
+<td>1.0</td>
+<td>коливання ±4.3 м</td>
+<td>6.7 м</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Інтеграл прибирає сталу похибку, але має ціну: він реагує із запізненням, і завеликий <span class="math inline">\(k_i\)</span> розгойдує систему. При <span class="math inline">\(k_i = 1\)</span> апарат так і не заспокоюється.</p>
+</section>
+<section id="pid" class="level2" data-number="10.3">
+<h2 data-number="10.3" class="anchored" data-anchor-id="pid"><span class="header-section-number">10.3</span> PID</h2>
+<p>Разом з диференціальною складовою це класичний <strong>PID-регулятор</strong>:</p>
 <ul>
-<li><strong>Обмеження кута нахилу</strong> <span class="math inline">\(|\theta_{sp}| \leq \theta_{max}\)</span> (типово <span class="math inline">\(30\)</span>–<span class="math inline">\(45^\circ\)</span>), щоб апарат не втратив висоту при різкому маневрі.</li>
-<li><strong>Обмеження тяг роторів</strong> <span class="math inline">\(0 \leq u_i \leq u_{max}\)</span> і пріоритет моменту над тягою при насиченні.</li>
+<li><strong>P</strong> (пропорційна) — реагує на поточну похибку;</li>
+<li><strong>I</strong> (інтегральна) — на накопичену в минулому, прибирає сталу похибку;</li>
+<li><strong>D</strong> (диференціальна) — на швидкість зміни похибки, тобто на те, що буде; додає демпфування.</li>
+</ul>
+<p>У реальних автопілотах контур кутової швидкості — повний PID, контур швидкості — PI або PID, контур положення — P. У <a href="../quad_2d.py"><code>quad_2d.py</code></a> інтеграл у контурі швидкості вмикається параметром <code>k_i_v</code>.</p>
+</section>
+</section>
+<section id="sec-saturation" class="level1" data-number="11">
+<h1 data-number="11"><span class="header-section-number">11</span> Насичення</h1>
+<section id="межі-моторів" class="level2" data-number="11.1">
+<h2 data-number="11.1" class="anchored" data-anchor-id="межі-моторів"><span class="header-section-number">11.1</span> Межі моторів</h2>
+<p>Тяга ротора обмежена: <span class="math inline">\(0 \leq u_i \leq u_{max}\)</span> (<a href="01_planar_quad_dynamics.html">розділ 1</a>). Коли регулятор просить більше, розподіл на мотори мусить чимось пожертвувати. Правило автопілотів: <strong>момент важливіший за тягу</strong>. Обидва ротори зсуваються однаково, доки не стануть у межі: різниця <span class="math inline">\(u_1 - u_2\)</span>, а отже й момент, зберігається, а сумарна тяга тимчасово зменшується.</p>
+<p>Чому так: похибка тяги дає трохи неточну висоту, а втрата моменту — втрату кута, яка через ланцюжок інтеграторів за секунди перетворюється на падіння.</p>
+</section>
+<section id="межа-нахилу" class="level2" data-number="11.2">
+<h2 data-number="11.2" class="anchored" data-anchor-id="межа-нахилу"><span class="header-section-number">11.2</span> Межа нахилу</h2>
+<p>Великий нахил дає велике горизонтальне прискорення, але забирає вертикальну складову тяги. Тому кут обмежують: <span class="math inline">\(|\theta_{sp}| \leq \theta_{max}\)</span>, типово <span class="math inline">\(30\)</span>–<span class="math inline">\(45^\circ\)</span>. Коли межа спрацьовує, регулятор зберігає вертикальну силу і поступається горизонтальною:</p>
+<p><span class="math display">\[
+\theta_{sp} = \pm\theta_{max},
+\qquad
+T = \frac{F_z}{\cos\theta_{max}} .
+\]</span></p>
+</section>
+<section id="накопичення-інтеграла-windup" class="level2" data-number="11.3">
+<h2 data-number="11.3" class="anchored" data-anchor-id="накопичення-інтеграла-windup"><span class="header-section-number">11.3</span> Накопичення інтеграла (windup)</h2>
+<p>Насичення і інтеграл погано уживаються. Поки вихід регулятора впирається в межу, похибка не зменшується, а інтеграл продовжує рости. Коли апарат нарешті досягає мети, накопичений інтеграл проносить його далеко за неї.</p>
+<p>Експеримент: межа нахилу <span class="math inline">\(15^\circ\)</span>, переліт на 30 м, <span class="math inline">\(k_i = 0.3\)</span>:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Регулятор</th>
+<th>Перелітання</th>
+<th>Час до ±10 см</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>П (без інтеграла)</td>
+<td>0</td>
+<td>15 с</td>
+</tr>
+<tr class="even">
+<td>ПІ, інтеграл без обмежень</td>
+<td><strong>10.9 м</strong></td>
+<td>29 с</td>
+</tr>
+<tr class="odd">
+<td>ПІ, інтеграл обмежено ±3 м/с²</td>
+<td>3.9 м</td>
+<td>26 с</td>
+</tr>
+<tr class="even">
+<td>ПІ, інтеграл обмежено ±1 м/с²</td>
+<td>0</td>
+<td>25 с</td>
+</tr>
+</tbody>
+</table>
+<p>Найпростіший захист — <strong>обмежити інтеграл</strong> (anti-windup). Але межа має бути більшою за найсильніше збурення, яке інтеграл мусить компенсувати: вітру 1 Н потрібен інтеграл 1 м/с², тож межа ±1 м/с² не лишає запасу. Кращий спосіб — <strong>не інтегрувати, поки вихід у насиченні</strong>; так роблять справжні автопілоти.</p>
+</section>
+</section>
+<section id="sec-motor-lag" class="level1" data-number="12">
+<h1 data-number="12"><span class="header-section-number">12</span> Запізнення моторів</h1>
+<p>Мотор досягає нової тяги не миттєво, а зі сталою часу <span class="math inline">\(\tau_m\)</span> (<a href="01_planar_quad_dynamics.html">розділ 1</a>). Для контуру кута це додаткова затримка. Крок кута <span class="math inline">\(\theta_{sp} = 0.2\)</span> рад, перелітання для трьох налаштувань:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 26%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 15%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Регулятор кута</th>
+<th><span class="math inline">\(\tau_m = 0\)</span></th>
+<th>20 мс</th>
+<th>50 мс</th>
+<th>100 мс</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>повільний, <span class="math inline">\(\omega_n = 2\)</span> рад/с (наші коефіцієнти)</td>
+<td>16%</td>
+<td>17%</td>
+<td>18%</td>
+<td>22%</td>
+</tr>
+<tr class="even">
+<td>швидкий, <span class="math inline">\(\omega_n = 9\)</span> рад/с</td>
+<td>11%</td>
+<td>13%</td>
+<td>24%</td>
+<td>49%</td>
+</tr>
+<tr class="odd">
+<td>дуже швидкий, <span class="math inline">\(\omega_n = 17\)</span> рад/с</td>
+<td>9%</td>
+<td>13%</td>
+<td>40%</td>
+<td><strong>нестійкий</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Повільний регулятор запізнення майже не помічає. Швидкий — тим гірше, чим ближче його власний час <span class="math inline">\(1/\omega_n\)</span> до <span class="math inline">\(\tau_m\)</span>. Практичне правило: <span class="math inline">\(\omega_n \tau_m\)</span> має бути помітно менше за 1.</p>
+<p>Саме тому контур кутової швидкості не можна зробити як завгодно швидким: його межу задають мотори. Легкі гвинти й потужні мотори (мале <span class="math inline">\(\tau_m\)</span>) дозволяють швидші регулятори — ось чому гоночні дрони такі «гострі».</p>
+</section>
+<section id="що-ще-додають-у-справжніх-автопілотах" class="level1" data-number="13">
+<h1 data-number="13"><span class="header-section-number">13</span> Що ще додають у справжніх автопілотах</h1>
+<ul>
 <li><strong>Обмеження швидкості</strong> <span class="math inline">\(|\dot{x}_{sp}| \leq v_{max}\)</span> у контурі положення.</li>
-<li><strong>Інтегральні складові</strong> (PI/PID), щоб прибрати сталу похибку від вітру чи неточно відомої маси.</li>
-<li><strong>Диференціальну складову</strong> у контурі кутової швидкості для додаткового демпфування.</li>
+<li><strong>Пряму подачу</strong> (feed-forward): якщо відома бажана траєкторія, потрібне прискорення подають одразу, не чекаючи похибки.</li>
+<li><strong>Фільтрацію</strong> шуму гіроскопа, особливо для D-складової.</li>
+<li><strong>Розрахунок тяги з урахуванням напруги акумулятора</strong>, що просідає в польоті.</li>
 </ul>
 </section>
-<section id="підсумок" class="level1" data-number="10">
-<h1 data-number="10"><span class="header-section-number">10</span> Підсумок</h1>
+<section id="підсумок" class="level1" data-number="14">
+<h1 data-number="14"><span class="header-section-number">14</span> Підсумок</h1>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 7%">
@@ -507,6 +719,18 @@ a_{z,sp} = k_v\,(\dot{z}_{sp} - \dot{z}),
 </tbody>
 </table>
 <p><strong>Головна думка:</strong> квадрокоптер — це ланцюжок інтеграторів від моменту до положення. Кожен режим польоту замикає зворотний зв’язок ще навколо однієї ланки цього ланцюжка. Що вищий режим, то легше пілоту — і то кращу оцінку стану мусить мати автопілот.</p>
+<p>У реальному світі до каскаду додаються <strong>інтегральна складова</strong> (проти вітру й неточної маси), <strong>обмеження</strong> нахилу і тяги з пріоритетом моменту, <strong>захист від накопичення інтеграла</strong> і повага до <strong>запізнення моторів</strong>, яке обмежує швидкість внутрішніх контурів.</p>
+</section>
+<section id="вправи" class="level1" data-number="15">
+<h1 data-number="15"><span class="header-section-number">15</span> Вправи</h1>
+<ol type="1">
+<li>Виведіть сталу похибку по висоті для апарата, важчого на <span class="math inline">\(\Delta m\)</span>. Перевірте число 3.9 м для <span class="math inline">\(\Delta m = 0.2\)</span> кг.</li>
+<li>У веб-симуляторі в режимі position увімкніть вітер 1 Н. Виміряйте зміщення і порівняйте з формулою. Потім додайте <span class="math inline">\(k_i = 0.3\)</span>.</li>
+<li>Збільште <span class="math inline">\(k_i\)</span> до 1.0. Чому апарат розгойдується, хоча похибка «правильно» накопичується?</li>
+<li>Реалізуйте в <a href="../quad_2d.py"><code>quad_2d.py</code></a> інший захист від накопичення: не інтегрувати, поки кут обмежено межею <span class="math inline">\(\theta_{max}\)</span>. Повторіть експеримент з перельотом на 30 м.</li>
+<li>У веб-симуляторі увімкніть реалістичні мотори і в режимі stab різко змініть кут при майже повній тязі. Що відбувається з сумарною тягою?</li>
+<li>Збільште <span class="math inline">\(k_v\)</span> до 3–4 (пункт <a href="#sec-timescale" class="quarto-xref">8</a>). Порівняйте поведінку з ідеальними і реалістичними моторами.</li>
+</ol>
 </section>
 
 </main>

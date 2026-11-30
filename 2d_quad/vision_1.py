@@ -77,7 +77,7 @@ print("Estimated theta:", estimated_theta)
 print("BFGS iterations:", res.nit)
 
 
-# --- GAUSS-NEWTON (chapter 4) ---
+# --- GAUSS-NEWTON (chapter 6) ---
 # u_i = f * tan(alpha_i - theta), alpha_i = atan2(l_i - x, h), h = -z
 
 def projection_jacobian(anchor_points_global, d, theta, focus_distance):

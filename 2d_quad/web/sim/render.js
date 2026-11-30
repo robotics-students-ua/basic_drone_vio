@@ -47,6 +47,7 @@ export class Renderer {
 			fov: v('--sim-fov'),
 			ray: v('--sim-ray'),
 			ghost: v('--sim-ghost'),
+			wind: v('--sim-wind'),
 		};
 	}
 
@@ -101,6 +102,7 @@ export class Renderer {
 		if (camera) this.drawFov(q, camera);
 		this.drawSetpoint(q);
 		this.drawDrone(q);
+		this.drawWind(q);
 		if (camera?.estimate) this.drawEstimate(q, camera);
 	}
 
@@ -200,6 +202,24 @@ export class Renderer {
 		}
 	}
 
+	// Wind: arrow upstream of the drone, length grows with the force
+	drawWind(q) {
+		const F = q.F_dist[0];
+		if (Math.abs(F) < 0.05) return;
+		const len = 0.6 + 0.5 * Math.min(Math.abs(F), 3);
+		const dir = Math.sign(F);
+		const y = q.z - 0.9;
+		const x1 = q.x - dir * 1.0;
+		const x0 = x1 - dir * len;
+		this.arrow(x0, y, x1, y, this.colors.wind, 2);
+		const [sx, sy] = this.toScreen(x0, y);
+		this.ctx.fillStyle = this.colors.wind;
+		this.ctx.font = '11px system-ui, sans-serif';
+		this.ctx.textAlign = dir > 0 ? 'right' : 'left';
+		this.ctx.fillText(`вітер ${Math.abs(F).toFixed(1)} Н`, sx - dir * 4, sy + 4);
+		this.ctx.textAlign = 'start';
+	}
+
 	drawDrone(q) {
 		const ctx = this.ctx;
 		const c = this.colors;
@@ -215,7 +235,8 @@ export class Renderer {
 			const len = THRUST_ARROW_M * u / hover;
 			const base = this.bodyToWorld(q, bx, -0.12);
 			const tip = this.bodyToWorld(q, bx, -0.12 - len);
-			if (Math.abs(len) > 0.02) this.arrow(...base, ...tip, u >= 0 ? c.thrust : c.thrustNeg, 2.5);
+			const saturated = q.u_max !== null && u >= q.u_max - 1e-6;
+			if (Math.abs(len) > 0.02) this.arrow(...base, ...tip, u >= 0 && !saturated ? c.thrust : c.thrustNeg, 2.5);
 		}
 
 		// arm

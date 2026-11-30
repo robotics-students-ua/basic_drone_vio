@@ -35,6 +35,7 @@
 		--sim-fov: rgba(224, 166, 44, 0.14);
 		--sim-ray: #c98a12;
 		--sim-ghost: #8a4fd1;
+		--sim-wind: #4a90a8;
 	}
 	@media (prefers-color-scheme: dark) {
 		:root:not([data-theme="light"]) {
@@ -67,6 +68,7 @@
 			--sim-fov: rgba(217, 164, 64, 0.12);
 			--sim-ray: #d9a440;
 			--sim-ghost: #b48cf2;
+			--sim-wind: #6fb6cf;
 		}
 	}
 	:root[data-theme="dark"] {
@@ -99,6 +101,7 @@
 		--sim-fov: rgba(217, 164, 64, 0.12);
 		--sim-ray: #d9a440;
 		--sim-ghost: #b48cf2;
+		--sim-wind: #6fb6cf;
 	}
 
 	* { box-sizing: border-box; }
@@ -179,6 +182,7 @@
 	.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
 	.slider output { font-variant-numeric: tabular-nums; color: var(--muted); }
 	#vision-panel[hidden] { display: none; }
+	summary { cursor: pointer; color: var(--muted); }
 
 	@media (max-width: 720px) {
 		body { flex-direction: column; }
@@ -238,7 +242,46 @@
 				<tr><td>θ</td><td id="r-theta"></td></tr>
 				<tr><td>θ̇</td><td id="r-thetadot"></td></tr>
 				<tr><td>u₁ (перед), u₂ (зад)</td><td id="r-u"></td></tr>
+				<tr><td>інтеграл a<sub>int</sub></td><td id="r-int"></td></tr>
 			</table>
+		</section>
+
+		<section>
+			<h2>Збурення та налаштування</h2>
+			<div class="slider">
+				<label for="wind">Вітер, Н</label><output id="wind-out"></output>
+				<input type="range" id="wind" min="-3" max="3" step="0.1">
+			</div>
+			<div class="slider">
+				<label for="ki">Інтеграл k<sub>i</sub></label><output id="ki-out"></output>
+				<input type="range" id="ki" min="0" max="1.5" step="0.05">
+			</div>
+			<label class="toggle" style="margin-top: 10px"><input type="checkbox" id="motors"> <span>Реалістичні мотори (u<sub>max</sub> = mg, τ = 50 мс)</span></label>
+			<label class="toggle" style="margin-top: 6px"><input type="checkbox" id="tilt"> <span>Межа нахилу 30°</span></label>
+			<details style="margin-top: 10px">
+				<summary>Коефіцієнти регуляторів</summary>
+				<div class="slider">
+					<label for="g-kw">K<sub>ω</sub> (кутова швидкість)</label><output id="g-kw-out"></output>
+					<input type="range" id="g-kw" min="0.05" max="3" step="0.05">
+				</div>
+				<div class="slider">
+					<label for="g-kth">K<sub>θ</sub> (кут)</label><output id="g-kth-out"></output>
+					<input type="range" id="g-kth" min="0.5" max="20" step="0.5">
+				</div>
+				<div class="slider">
+					<label for="g-kv">k<sub>v</sub> (швидкість)</label><output id="g-kv-out"></output>
+					<input type="range" id="g-kv" min="0.2" max="5" step="0.1">
+				</div>
+				<div class="slider">
+					<label for="g-kx">k<sub>x</sub> (положення x)</label><output id="g-kx-out"></output>
+					<input type="range" id="g-kx" min="0.05" max="2" step="0.05">
+				</div>
+				<div class="slider">
+					<label for="g-kz">k<sub>z</sub> (положення z)</label><output id="g-kz-out"></output>
+					<input type="range" id="g-kz" min="0.05" max="2" step="0.05">
+				</div>
+				<button type="button" id="btn-gains" style="margin-top: 8px; width: 100%">За замовчуванням</button>
+			</details>
 		</section>
 
 		<section>

@@ -5,12 +5,14 @@
 export const MODES = ['crash', 'acro', 'stab', 'acceleration', 'velocity', 'position'];
 
 export class Quad2D {
-	constructor({ m = 1.0, I_yy = 0.1, g = 9.81, r = 0.5, dt = 0.01 } = {}) {
+	constructor({ m = 1.0, I_yy = 0.1, g = 9.81, r = 0.5, dt = 0.01, u_max = null, motor_tau = 0.0 } = {}) {
 		this.m = m;
 		this.I_yy = I_yy;
 		this.g = g;
 		this.r = r;
 		this.dt = dt;
+		this.u_max = u_max;         // max thrust per rotor (N), null = unlimited
+		this.motor_tau = motor_tau; // motor time constant (s), 0 = instant
 		this.reset();
 	}
 
@@ -40,17 +42,48 @@ export class Quad2D {
 		this.k_p_v = 1.0;
 		this.k_p_x = 0.3;
 		this.k_p_z = 0.5;
+		this.k_i_v = 0.0;          // integral gain of the velocity loop, 0 = P only
+		this.a_int = [0.0, 0.0];   // integral term (m/s²)
+		this.a_int_max = 3.0;      // anti-windup clamp on the integral term (m/s²)
+		this.theta_max = null;     // tilt limit (rad), null = unlimited
+		this.F_dist = [0.0, 0.0];  // external force in the world frame, e.g. wind (N)
+		this.x_ddot = 0.0;
+		this.z_ddot = 0.0;
+	}
+
+	allocate(T, M) {
+		// [-1 -1; r -r] [u1 u2]^T = [-T, M]^T
+		const u1 = T / 2 + M / (2 * this.r);
+		const u2 = T / 2 - M / (2 * this.r);
+		if (this.u_max === null) return [u1, u2];
+		// Saturation with moment priority: shift both rotors equally (keeps M, gives up T)
+		const lo = Math.min(u1, u2), hi = Math.max(u1, u2);
+		let shift = 0.0;
+		if (hi - lo > this.u_max) shift = this.u_max / 2 - (lo + hi) / 2;
+		else if (hi > this.u_max) shift = this.u_max - hi;
+		else if (lo < 0) shift = -lo;
+		const clip = (u) => Math.min(Math.max(u, 0), this.u_max);
+		return [clip(u1 + shift), clip(u2 + shift)];
 	}
 
 	step() {
-		// Control allocation: [-1 -1; r -r] [u1 u2]^T = [-T, M]^T
-		this.u1 = this.T_z_sp / 2 + this.M_y_sp / (2 * this.r);
-		this.u2 = this.T_z_sp / 2 - this.M_y_sp / (2 * this.r);
+		const [u1_cmd, u2_cmd] = this.allocate(this.T_z_sp, this.M_y_sp);
+		// Motor lag: first-order response to the command
+		if (this.motor_tau > 0) {
+			const alpha = Math.min(this.dt / this.motor_tau, 1.0);
+			this.u1 += (u1_cmd - this.u1) * alpha;
+			this.u2 += (u2_cmd - this.u2) * alpha;
+		} else {
+			this.u1 = u1_cmd;
+			this.u2 = u2_cmd;
+		}
 		// Physics update
 		const T = this.u1 + this.u2;
-		const x_ddot = -T * Math.sin(this.theta) / this.m;
-		const z_ddot = this.g - T * Math.cos(this.theta) / this.m;
+		const x_ddot = -T * Math.sin(this.theta) / this.m + this.F_dist[0] / this.m;
+		const z_ddot = this.g - T * Math.cos(this.theta) / this.m + this.F_dist[1] / this.m;
 		const theta_ddot = this.r * (this.u1 - this.u2) / this.I_yy;
+		this.x_ddot = x_ddot;
+		this.z_ddot = z_ddot;
 
 		this.x_dot += x_ddot * this.dt;
 		this.z_dot += z_ddot * this.dt;
@@ -87,14 +120,26 @@ export class Quad2D {
 		const F_z_sp = this.m * (this.g - this.a_z_sp);
 		this.T_z_sp = Math.hypot(F_x_sp, F_z_sp);
 		this.theta_sp = Math.atan2(-F_x_sp, F_z_sp);
+		if (this.theta_max !== null && Math.abs(this.theta_sp) > this.theta_max) {
+			// keep the vertical force, give up horizontal acceleration
+			this.theta_sp = Math.sign(this.theta_sp) * this.theta_max;
+			this.T_z_sp = F_z_sp / Math.cos(this.theta_max);
+		}
 		return this.attControl();
 	}
 
 	velocityControl() {
 		const error_x = this.x_dot_sp - this.x_dot;
 		const error_z = this.z_dot_sp - this.z_dot;
-		this.a_x_sp = this.k_p_v * error_x;
-		this.a_z_sp = this.k_p_v * error_z;
+		if (this.k_i_v > 0) {
+			const clamp = (a) => Math.min(Math.max(a, -this.a_int_max), this.a_int_max);
+			this.a_int = [
+				clamp(this.a_int[0] + this.k_i_v * error_x * this.dt),
+				clamp(this.a_int[1] + this.k_i_v * error_z * this.dt),
+			];
+		}
+		this.a_x_sp = this.k_p_v * error_x + this.a_int[0];
+		this.a_z_sp = this.k_p_v * error_z + this.a_int[1];
 		return this.accelerationControl();
 	}
 

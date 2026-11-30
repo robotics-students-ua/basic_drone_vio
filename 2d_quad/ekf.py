@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 
 from quad_2d import Quad2D
 
-# Chapter 5: Kalman filter -> EKF.
+# Chapters 4-5: Kalman filter -> EKF.
 # Frames as in chapter 1: x right, z down (NED), theta > 0 nose up,
 # R(theta) = [[c, s], [-s, c]] maps body -> world.
 # The accelerometer measures specific force f_B = R^T (a - g), g = [0, G].

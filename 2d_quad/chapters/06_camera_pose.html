@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
-<title>Розділ 4 — Камера та положення з зображення</title>
+<title>Розділ 6 — Камера та положення з зображення</title>
 <style>
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
@@ -23,18 +23,18 @@ ul.task-list li input[type="checkbox"] {
 </style>
 
 
-<script src="04_camera_pose_files/libs/clipboard/clipboard.min.js"></script>
-<script src="04_camera_pose_files/libs/quarto-html/quarto.js" type="module"></script>
-<script src="04_camera_pose_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="04_camera_pose_files/libs/quarto-html/axe/axe-check.js" type="module"></script>
-<script src="04_camera_pose_files/libs/quarto-html/popper.min.js"></script>
-<script src="04_camera_pose_files/libs/quarto-html/tippy.umd.min.js"></script>
-<script src="04_camera_pose_files/libs/quarto-html/anchor.min.js"></script>
-<link href="04_camera_pose_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="04_camera_pose_files/libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="04_camera_pose_files/libs/bootstrap/bootstrap.min.js"></script>
-<link href="04_camera_pose_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="04_camera_pose_files/libs/bootstrap/bootstrap-4529b50e9ec13df04abaec3a65f25231.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="06_camera_pose_files/libs/clipboard/clipboard.min.js"></script>
+<script src="06_camera_pose_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="06_camera_pose_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="06_camera_pose_files/libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="06_camera_pose_files/libs/quarto-html/popper.min.js"></script>
+<script src="06_camera_pose_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="06_camera_pose_files/libs/quarto-html/anchor.min.js"></script>
+<link href="06_camera_pose_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="06_camera_pose_files/libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="06_camera_pose_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="06_camera_pose_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="06_camera_pose_files/libs/bootstrap/bootstrap-4529b50e9ec13df04abaec3a65f25231.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
@@ -115,7 +115,7 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Розділ 4 — Камера та положення з зображення</h1>
+<h1 class="title">Розділ 6 — Камера та положення з зображення</h1>
 <p class="subtitle lead">Модель pinhole, обернена задача та що камера може (і не може) побачити</p>
 </div>
 
@@ -135,7 +135,7 @@ window.Quarto = {
 
 <section id="мета" class="level1" data-number="1">
 <h1 data-number="1"><span class="header-section-number">1</span> Мета</h1>
-<p>У <a href="03_state_estimation.html">розділі 3</a> ми з’ясували, що IMU сама по собі не дає ні нахилу, ні положення квадрокоптера на довгому інтервалі. Потрібне зовнішнє вимірювання без дрейфу. У цьому розділі таким вимірюванням буде <strong>камера</strong>, що дивиться на землю з відомими орієнтирами.</p>
+<p>У <a href="03_state_estimation.html">розділі 3</a> ми з’ясували, що IMU сама по собі не дає ні нахилу, ні положення квадрокоптера на довгому інтервалі. У <a href="04_kalman_filter.html">розділах 4</a>–<a href="05_ekf.html">5</a> фільтр Калмана поєднав IMU з GPS, але GPS не працює в приміщенні й помиляється на метри. У цьому розділі зовнішнім вимірюванням буде <strong>камера</strong>, що дивиться на землю з відомими орієнтирами.</p>
 <p>Ми:</p>
 <ol type="1">
 <li>запишемо модель камери-обскури (pinhole) для плоского випадку;</li>
@@ -311,7 +311,7 @@ z_i^C = \Delta_i\sin\theta + h\cos\theta,
 <p><span class="math display">\[
 \hat{\mathbf{s}} = \arg\min_{\mathbf{s}} \sum_{i=1}^{n} \bigl( \tilde{u}_i - u_i(\mathbf{s}) \bigr)^2 .
 \]</span></p>
-<p><a href="../vision_1.py"><code>vision_1.py</code></a> розв’язує її загальним оптимізатором (<code>scipy.optimize.minimize</code>, метод BFGS). Нижче — метод, що використовує структуру задачі і на якому побудовано фільтр Калмана в наступних розділах.</p>
+<p><a href="../vision_1.py"><code>vision_1.py</code></a> розв’язує її загальним оптимізатором (<code>scipy.optimize.minimize</code>, метод BFGS). Нижче — метод, що використовує структуру задачі: ту саму лінеаризацію через якобіан, що й EKF з <a href="05_ekf.html">розділу 5</a>.</p>
 </section>
 <section id="якобіан" class="level2" data-number="5.2">
 <h2 data-number="5.2" class="anchored" data-anchor-id="якобіан"><span class="header-section-number">5.2</span> Якобіан</h2>
@@ -394,7 +394,7 @@ k_i \begin{bmatrix} -\dfrac{h}{\rho_i^2} &amp; \dfrac{\Delta_i}{\rho_i^2} &amp; 
 <p><span class="math display">\[
 \Sigma_{\hat{\mathbf{s}}} \approx \sigma_u^2 \left(J^\top J\right)^{-1} .
 \]</span></p>
-<p>Цю матрицю ми передаватимемо у фільтр Калмана як «наскільки довіряти камері».</p>
+<p>Це коваріація в сенсі <a href="04_kalman_filter.html">розділу 4</a>: діагональ — дисперсії <span class="math inline">\(x\)</span>, <span class="math inline">\(z\)</span>, <span class="math inline">\(\theta\)</span>, поза діагоналлю — їхні зв’язки.</p>
 </section>
 <section id="числа" class="level2" data-number="6.2">
 <h2 data-number="6.2" class="anchored" data-anchor-id="числа"><span class="header-section-number">6.2</span> Числа</h2>
@@ -454,6 +454,7 @@ k_i \begin{bmatrix} -\dfrac{h}{\rho_i^2} &amp; \dfrac{\Delta_i}{\rho_i^2} &amp; 
 </section>
 <section id="як-це-виправити" class="level2" data-number="6.3">
 <h2 data-number="6.3" class="anchored" data-anchor-id="як-це-виправити"><span class="header-section-number">6.3</span> Як це виправити</h2>
+<p>Це знайома з <a href="05_ekf.html">розділу 5</a> ситуація: майже неспостережуваний напрямок у просторі станів, як нахил і зміщення акселерометра для GPS.</p>
 <p>Нахил добре вимірює <strong>гіроскоп</strong> (на коротких інтервалах), а камера добре вимірює <strong>комбінацію</strong> <span class="math inline">\(x + h\theta\)</span>. Якщо в оцінювачі є обидва джерела, гіроскоп «відв’язує» <span class="math inline">\(\theta\)</span>, і камера дає точне <span class="math inline">\(x\)</span>. Це головний аргумент за візуально-інерціальну одометрію: датчики компенсують слабкості один одного.</p>
 </section>
 </section>
@@ -482,7 +483,7 @@ k_i \begin{bmatrix} -\dfrac{h}{\rho_i^2} &amp; \dfrac{\Delta_i}{\rho_i^2} &amp; 
 <li>Для оцінки <span class="math inline">\((x, z, \theta)\)</span> потрібно щонайменше три орієнтири; розв’язуємо методом Гауса–Ньютона за 2–3 ітерації.</li>
 <li>Похибка оцінки: <span class="math inline">\(\Sigma \approx \sigma_u^2 (J^\top J)^{-1}\)</span>.</li>
 <li>Висота визначається добре (масштаб зображення), а <strong>зміщення і нахил плутаються</strong>: <span class="math inline">\(\delta x \approx -h\,\delta\theta\)</span>.</li>
-<li>Гіроскоп розв’язує цю неоднозначність, а IMU загалом допомагає з асоціацією даних. Тому наступний крок — поєднати камеру з IMU у фільтрі Калмана.</li>
+<li>Гіроскоп розв’язує цю неоднозначність, а IMU загалом допомагає з асоціацією даних. Тому наступний крок (розділ 7) — поєднати камеру з IMU в EKF з <a href="05_ekf.html">розділу 5</a>.</li>
 </ul>
 </section>
 <section id="вправи" class="level1" data-number="9">

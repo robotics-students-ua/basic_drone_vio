@@ -102,6 +102,7 @@ document.getElementById('btn-pause').addEventListener('click', (e) => { paused =
 function resetAll() {
 	world.reset();
 	camera.reset();
+	applySettings();
 }
 
 // --- camera controls ---
@@ -129,6 +130,53 @@ function bindSlider(id, key, format) {
 bindSlider('fov', 'fovDeg', (v) => `${v}°`);
 bindSlider('noise', 'noisePx', (v) => v.toFixed(1));
 setVision(params.get('vision') === 'on');
+
+// --- disturbances, motors, gains ---
+// Kept here (not in Quad2D) because quad.reset() restores the defaults.
+const DEFAULT_GAINS = { K_p_theta_dot: 0.2, K_p_theta: 2.0, k_p_v: 1.0, k_p_x: 0.3, k_p_z: 0.5 };
+const settings = {
+	wind: Number(params.get('wind')) || 0,
+	k_i_v: Number(params.get('ki')) || 0,
+	motors: params.get('motors') === 'on',
+	tilt: params.get('tilt') === 'on',
+	gains: { ...DEFAULT_GAINS },
+};
+
+function applySettings() {
+	const q = world.quad;
+	q.F_dist = [settings.wind, 0];
+	q.k_i_v = settings.k_i_v;
+	if (settings.k_i_v === 0) q.a_int = [0, 0];
+	q.u_max = settings.motors ? q.m * q.g : null;
+	q.motor_tau = settings.motors ? 0.05 : 0;
+	q.theta_max = settings.tilt ? Math.PI / 6 : null;
+	Object.assign(q, settings.gains);
+}
+
+function bindSetting(id, get, set, format) {
+	const input = $(id), out = $(id + '-out');
+	const show = () => { input.value = get(); out.textContent = format(get()); };
+	input.addEventListener('input', () => { set(Number(input.value)); out.textContent = format(get()); applySettings(); });
+	input.addEventListener('change', () => input.blur());
+	show();
+	return show;
+}
+bindSetting('wind', () => settings.wind, (v) => { settings.wind = v; }, (v) => v.toFixed(1));
+bindSetting('ki', () => settings.k_i_v, (v) => { settings.k_i_v = v; }, (v) => v.toFixed(2));
+const gainSliders = [
+	['g-kw', 'K_p_theta_dot'], ['g-kth', 'K_p_theta'], ['g-kv', 'k_p_v'], ['g-kx', 'k_p_x'], ['g-kz', 'k_p_z'],
+].map(([id, key]) => bindSetting(id, () => settings.gains[key], (v) => { settings.gains[key] = v; }, (v) => v.toFixed(2)));
+$('btn-gains').addEventListener('click', (e) => {
+	settings.gains = { ...DEFAULT_GAINS };
+	gainSliders.forEach((show) => show());
+	applySettings();
+	e.currentTarget.blur();
+});
+for (const [id, key] of [['motors', 'motors'], ['tilt', 'tilt']]) {
+	$(id).checked = settings[key];
+	$(id).addEventListener('change', (e) => { settings[key] = e.target.checked; applySettings(); e.target.blur(); });
+}
+applySettings();
 
 // --- readouts ---
 const fmt = (v, d = 2) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
@@ -161,7 +209,9 @@ function updatePanel() {
 	$('r-theta').textContent = deg(q.theta);
 	$('r-thetadot').textContent = fmt(q.theta_dot) + ' рад/с';
 	$('r-u').textContent = `${fmt(q.u1)}, ${fmt(q.u2)} Н`;
-	$('r-u').classList.toggle('warn', q.u1 < 0 || q.u2 < 0);
+	const saturated = q.u_max !== null && Math.max(q.u1, q.u2) >= q.u_max - 1e-6;
+	$('r-u').classList.toggle('warn', q.u1 < 0 || q.u2 < 0 || saturated);
+	$('r-int').textContent = `${fmt(q.a_int[0])}, ${fmt(q.a_int[1])} м/с²`;
 	const banner = $('banner');
 	banner.hidden = !(world.crashed || paused);
 	banner.textContent = world.crashed ? 'Аварія! Натисніть R, щоб почати знову' : 'Пауза (P)';

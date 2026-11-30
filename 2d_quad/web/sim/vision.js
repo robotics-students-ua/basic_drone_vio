@@ -1,4 +1,4 @@
-// Downward camera + pose from landmarks (chapter 4). Mirrors vision_1.py.
+// Downward camera + pose from landmarks (chapter 6). Mirrors vision_1.py.
 // Camera frame = body frame: optical axis z_B, image line along x_B.
 // Landmarks are the edges of ground stripes at x = k * STRIPE, z = 0.
 
