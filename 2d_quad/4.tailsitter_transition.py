@@ -5,9 +5,10 @@ Chapter 7: planar tailsitter.
 2. Trim: attitude and thrust for level flight at every speed (hover -> cruise).
 3. Transition: hover -> 15 m/s -> hover, with and without the aerodynamic
    model in the controller.
+4. Alternate transition: vertical launch -> 100 m -> 90° pitch ramp -> cruise.
 
 Figures are saved to chapters/figures/ (used by chapters/07_tailsitter.qmd).
-Run:  python3 4.tailsitter_transition.py [--no-show]
+Run:  python3 4.tailsitter_transition.py [--pitch-ramp] [--no-show]
 """
 import os
 import sys
@@ -21,6 +22,9 @@ FIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chapters', '
 V_CRUISE = 15.0     # m/s
 Z_HOLD = -20.0      # m, altitude held by a P loop on top of the velocity mode
 K_Z = 0.5           # 1/s
+Z_PITCH_RAMP = -100.0   # m, start the pitch ramp here and hold this altitude in cruise
+V_CLIMB = 11.0        # m/s, upward speed setpoint until the pitch ramp starts
+PITCH_RAMP_TIME = 2.0   # s
 
 
 def plot_coefficients(ts):
@@ -101,6 +105,60 @@ def simulate(aero_comp, T_sim=40.0, t_go=2.0, t_back=20.0):
 	return log
 
 
+def simulate_pitch_ramp():
+	# Same sequence as the browser's vertical launch in web/sim/world.js.
+	ts = Tailsitter2D()
+	ts.reset(z=-0.33)  # stand on the trailing edges of the wings
+	ramp_start = None
+	ramp_steps = round(PITCH_RAMP_TIME / ts.dt)
+	samples = []
+	for i in range(round(45.0 / ts.dt)):
+		if ramp_start is None and ts.z <= Z_PITCH_RAMP:
+			ramp_start = i
+
+		if ramp_start is None:
+			a_z = np.clip(ts.k_p_v * (-V_CLIMB - ts.z_dot), -ts.a_max, ts.a_max)
+			ts.T_z_sp = ts.m * (ts.g - a_z)
+		elif i - ramp_start <= ramp_steps:
+			ts.theta_sp = -np.pi / 2 * ((i - ramp_start) / ramp_steps)
+			ts.T_z_sp = ts.m * ts.g
+		else:
+			ts.set_mode('velocity')
+			ts.x_dot_sp = V_CRUISE
+			ts.z_dot_sp = K_Z * (Z_PITCH_RAMP - ts.z)
+
+		ts.update_control()
+		samples.append((i * ts.dt, -ts.z, ts.x_dot, ts.z_dot, ts.theta, ts.theta_sp, ts.u1 + ts.u2))
+		ts.step()
+	keys = ('t', 'h', 'x_dot', 'z_dot', 'theta', 'theta_sp', 'T')
+	return dict(zip(keys, np.array(samples).T)), ramp_start * ts.dt
+
+
+def plot_pitch_ramp(log, ramp_start):
+	fig, ax = plt.subplots(2, 2, figsize=(12, 6.5), sharex=True)
+	t = log['t']
+	ax[0, 0].plot(t, log['h'])
+	ax[0, 0].axhline(-Z_PITCH_RAMP, ls=':', color='gray', label='цільова висота')
+	ax[0, 0].set_ylabel('висота h, м')
+	ax[0, 1].plot(t, log['x_dot'], label='горизонтальна')
+	ax[0, 1].plot(t, -log['z_dot'], color='C2', label='вертикальна (вгору)')
+	ax[0, 1].axhline(V_CRUISE, ls=':', color='gray', label='крейсерська швидкість')
+	ax[0, 1].set_ylabel('швидкість, м/с')
+	ax[1, 0].plot(t, np.degrees(log['theta']), label='фактичний кут')
+	ax[1, 0].plot(t, np.degrees(log['theta_sp']), '--', label='уставка')
+	ax[1, 0].set_ylabel('тангаж θ, °')
+	ax[1, 1].plot(t, log['T'])
+	ax[1, 1].set_ylabel('тяга T, Н')
+	for a in ax.flat:
+		a.axvspan(ramp_start, ramp_start + PITCH_RAMP_TIME, color='C1', alpha=0.15, label='поворот на 90°')
+		a.grid(alpha=0.3)
+		a.legend(fontsize=9)
+	for a in ax[1]:
+		a.set_xlabel('t, с')
+	fig.tight_layout()
+	return fig
+
+
 def plot_transition(runs):
 	fig, ax = plt.subplots(2, 2, figsize=(12, 6.5), sharex=True)
 	for name, log, style in runs:
@@ -164,6 +222,21 @@ def plot_trajectory(log):
 def main():
 	show = '--no-show' not in sys.argv
 	os.makedirs(FIG_DIR, exist_ok=True)
+	if '--pitch-ramp' in sys.argv:
+		log, ramp_start = simulate_pitch_ramp()
+		fig = plot_pitch_ramp(log, ramp_start)
+		path = os.path.join(FIG_DIR, '07_pitch_ramp.png')
+		fig.savefig(path, dpi=130, bbox_inches='tight')
+		print('saved', path)
+		start = np.searchsorted(log['t'], ramp_start)
+		print(f'pitch ramp: t = {ramp_start:.2f}–{ramp_start + PITCH_RAMP_TIME:.2f} s, '
+			  f'climb speed at entry = {-log["z_dot"][start]:.2f} m/s')
+		print(f'final: h = {log["h"][-1]:.2f} m, ẋ = {log["x_dot"][-1]:.2f} m/s, '
+			  f'θ = {np.degrees(log["theta"][-1]):.1f}°')
+		if show:
+			plt.show()
+		return
+
 	ts = Tailsitter2D()
 
 	figs = {'07_coefficients': plot_coefficients(ts), '07_trim': plot_trim(ts)}

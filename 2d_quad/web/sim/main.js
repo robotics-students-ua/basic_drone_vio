@@ -39,6 +39,12 @@ const KEY_DIRS = {
 	ArrowDown: [0, 1], KeyS: [0, 1],
 };
 
+const PITCH_RAMP_STATUS = {
+	climb: 'Вертикальний набір висоти',
+	ramp: 'Поворот на 90° за 2 с',
+	cruise: 'Утримання висоти 100 м і швидкості 15 м/с',
+};
+
 const params = new URLSearchParams(location.search);
 const world = new World(params.get('vehicle') in VEHICLES ? params.get('vehicle') : 'quad');
 const renderer = new Renderer(document.getElementById('view'));
@@ -48,6 +54,45 @@ let paused = false;
 let visionOn = false;
 
 if (MODES.includes(params.get('mode'))) world.setMode(params.get('mode'));
+
+// --- view controls ---
+const stage = document.querySelector('.stage');
+stage.addEventListener('wheel', (e) => {
+	const { deltaMode, deltaY } = e;
+	if (deltaY === 0 || e.ctrlKey || e.metaKey) return;
+	e.preventDefault();
+	let pixels = deltaY;
+	if (deltaMode === WheelEvent.DOM_DELTA_LINE) pixels *= 16;
+	if (deltaMode === WheelEvent.DOM_DELTA_PAGE) pixels *= e.currentTarget.clientHeight;
+	renderer.zoomBy(Math.exp(-pixels / 500));
+}, { passive: false });
+
+let panDrag = null;
+stage.addEventListener('pointerdown', (e) => {
+	if (e.button !== 1 || panDrag) return;
+	e.preventDefault();
+	stage.setPointerCapture(e.pointerId);
+	panDrag = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+	stage.classList.add('panning');
+});
+stage.addEventListener('pointermove', (e) => {
+	if (panDrag?.pointerId !== e.pointerId) return;
+	if (!(e.buttons & 4)) {
+		stage.releasePointerCapture(e.pointerId);
+		return;
+	}
+	renderer.panBy(e.clientX - panDrag.x, e.clientY - panDrag.y);
+	panDrag.x = e.clientX;
+	panDrag.y = e.clientY;
+});
+stage.addEventListener('lostpointercapture', (e) => {
+	if (panDrag?.pointerId !== e.pointerId) return;
+	panDrag = null;
+	stage.classList.remove('panning');
+});
+stage.addEventListener('auxclick', (e) => {
+	if (e.button === 1) e.preventDefault();
+});
 
 // --- mode buttons ---
 const modeBar = document.getElementById('modes');
@@ -102,11 +147,20 @@ for (const btn of document.querySelectorAll('[data-dir]')) {
 document.getElementById('btn-reset').addEventListener('click', (e) => { resetAll(); e.currentTarget.blur(); });
 document.getElementById('btn-neutral').addEventListener('click', (e) => { world.neutral(); e.currentTarget.blur(); });
 document.getElementById('btn-transition').addEventListener('click', (e) => { world.toggleTransition(); e.currentTarget.blur(); });
+document.getElementById('btn-pitch-ramp').addEventListener('click', (e) => {
+	world.startPitchRamp();
+	applySettings();
+	camera.reset();
+	renderer.followAircraft();
+	paused = false;
+	e.currentTarget.blur();
+});
 document.getElementById('btn-pause').addEventListener('click', (e) => { paused = !paused; e.currentTarget.blur(); });
 
 function resetAll() {
 	world.reset();
 	camera.reset();
+	renderer.followAircraft();
 	applySettings();
 }
 
@@ -198,6 +252,7 @@ for (const b of vehicleBar.children) {
 function setVehicle(vehicle) {
 	world.setVehicle(vehicle);
 	camera.reset();
+	renderer.followAircraft();
 	settings.gains = { ...DEFAULT_GAINS[world.vehicle] };
 	gainSliders.forEach((show) => show());
 	applySettings();
@@ -256,6 +311,11 @@ function updatePanel() {
 		const cruising = q.mode === 'velocity' && Math.abs(q.x_dot_sp) >= TRANSITION_SPEED - 1e-6;
 		$('btn-transition-label').textContent = cruising ? 'Повернутися до зависання' : 'Перехід у горизонтальний політ';
 	}
+	const rampStatus = $('pitch-ramp-status');
+	const phase = world.pitchRamp?.phase;
+	const status = phase ? PITCH_RAMP_STATUS[phase] : '';
+	if (rampStatus.textContent !== status) rampStatus.textContent = status;
+	rampStatus.hidden = !phase;
 	const banner = $('banner');
 	banner.hidden = !(world.crashed || paused);
 	banner.textContent = world.crashed ? 'Аварія! Натисніть R, щоб почати знову' : 'Пауза (P)';

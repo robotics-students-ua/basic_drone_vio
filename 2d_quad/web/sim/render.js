@@ -4,8 +4,10 @@
 
 import { STRIPE, stripeAt, IMAGE_WIDTH, project } from './vision.js';
 
-const MAX_PX_PER_M = 40;
+const DEFAULT_MAX_PX_PER_M = 40;
 const MIN_VIEW_HEIGHT_M = 16; // zoom out on short screens so ~16 m fit vertically
+const MIN_ZOOM = 1 / 8;
+const MAX_ZOOM = 4;
 const CAMERA_LAG = 0.08;      // 0..1, fraction of the gap closed per frame
 const GROUND_MARGIN = 48;     // px kept below the ground line
 const TOP_MARGIN = 60;        // px kept above the drone
@@ -21,10 +23,30 @@ export class Renderer {
 	constructor(canvas) {
 		this.canvas = canvas;
 		this.ctx = canvas.getContext('2d');
-		this.cam = null;
+		this.followAircraft();
+		this.zoom = 1;
 		this.readColors();
 		const media = window.matchMedia('(prefers-color-scheme: dark)');
 		media.addEventListener('change', () => this.readColors());
+	}
+
+	zoomBy(factor) {
+		const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.zoom * factor));
+		if (zoom === this.zoom) return;
+		this.zoom = zoom;
+		if (this.following) this.cam = null; // Reframe at the new scale before resuming camera smoothing.
+	}
+
+	panBy(dx, dy) {
+		if (!this.cam || !this.ppm || (dx === 0 && dy === 0)) return;
+		this.following = false;
+		this.cam.x -= dx / this.ppm;
+		this.cam.z -= dy / this.ppm;
+	}
+
+	followAircraft() {
+		this.following = true;
+		this.cam = null;
 	}
 
 	readColors() {
@@ -69,7 +91,7 @@ export class Renderer {
 		this.dpr = dpr;
 		this.w = rect.width;
 		this.h = rect.height;
-		this.ppm = Math.min(MAX_PX_PER_M, this.h / MIN_VIEW_HEIGHT_M);
+		this.ppm = Math.min(DEFAULT_MAX_PX_PER_M, this.h / MIN_VIEW_HEIGHT_M) * this.zoom;
 	}
 
 	// Camera keeps the ground at the bottom while the drone fits, then follows it up
@@ -94,8 +116,11 @@ export class Renderer {
 
 	draw(world, camera = null) {
 		this.resize();
+		if (this.w === 0 || this.h === 0) return;
+		this.gridStep = 1;
+		while (this.gridStep * this.ppm < 12) this.gridStep *= 5;
 		const q = world.quad;
-		this.updateCamera(q, camera ? TOP_MARGIN_IMAGE : TOP_MARGIN);
+		if (this.following) this.updateCamera(q, camera ? TOP_MARGIN_IMAGE : TOP_MARGIN);
 		const ctx = this.ctx;
 		ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 		ctx.fillStyle = this.colors.sky;
@@ -115,38 +140,40 @@ export class Renderer {
 
 	drawGrid() {
 		const ctx = this.ctx;
+		const step = this.gridStep, majorStep = step * 5;
 		const halfW = this.w / 2 / this.ppm, halfH = this.h / 2 / this.ppm;
-		const x0 = Math.floor(this.cam.x - halfW), x1 = Math.ceil(this.cam.x + halfW);
-		const z0 = Math.floor(this.cam.z - halfH), z1 = Math.min(0, Math.ceil(this.cam.z + halfH));
+		const x0 = Math.floor((this.cam.x - halfW) / step) * step, x1 = this.cam.x + halfW;
+		const z0 = Math.floor((this.cam.z - halfH) / step) * step, z1 = Math.min(0, this.cam.z + halfH);
 		ctx.lineWidth = 1;
 		ctx.font = '11px system-ui, sans-serif';
 		ctx.fillStyle = this.colors.label;
-		for (let x = x0; x <= x1; x++) {
+		for (let x = x0; x <= x1; x += step) {
 			const [sx] = this.toScreen(x, 0);
-			ctx.strokeStyle = x % 5 === 0 ? this.colors.gridMajor : this.colors.grid;
+			ctx.strokeStyle = x % majorStep === 0 ? this.colors.gridMajor : this.colors.grid;
 			ctx.beginPath();
 			ctx.moveTo(Math.round(sx) + 0.5, 0);
 			ctx.lineTo(Math.round(sx) + 0.5, this.h);
 			ctx.stroke();
 		}
-		for (let z = z0; z <= z1; z++) {
+		for (let z = z0; z <= z1; z += step) {
 			const [, sy] = this.toScreen(0, z);
-			ctx.strokeStyle = z % 5 === 0 ? this.colors.gridMajor : this.colors.grid;
+			ctx.strokeStyle = z % majorStep === 0 ? this.colors.gridMajor : this.colors.grid;
 			ctx.beginPath();
 			ctx.moveTo(0, Math.round(sy) + 0.5);
 			ctx.lineTo(this.w, Math.round(sy) + 0.5);
 			ctx.stroke();
-			if (z % 5 === 0 && z < 0) ctx.fillText(`h = ${-z} м`, 6, sy - 4);
+			if (z % majorStep === 0 && z < 0) ctx.fillText(`h = ${-z} м`, 6, sy - 4);
 		}
 	}
 
 	drawXLabels() {
 		const ctx = this.ctx;
+		const step = this.gridStep * 5;
 		const halfW = this.w / 2 / this.ppm;
 		ctx.font = '11px system-ui, sans-serif';
 		ctx.fillStyle = this.colors.label;
 		ctx.textAlign = 'center';
-		for (let x = Math.ceil((this.cam.x - halfW) / 5) * 5; x <= this.cam.x + halfW; x += 5) {
+		for (let x = Math.ceil((this.cam.x - halfW) / step) * step; x <= this.cam.x + halfW; x += step) {
 			const [sx, sy] = this.toScreen(x, 0);
 			if (sx < 24 || sx > this.w - 24) continue;
 			ctx.fillText(`x = ${x}`, sx, Math.min(sy + STRIPE_BAND_PX + 14, this.h - 4));

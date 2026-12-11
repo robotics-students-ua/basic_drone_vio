@@ -123,6 +123,7 @@
 		flex-direction: row;
 	}
 	.stage { position: relative; flex: 1; min-width: 0; }
+	.stage.panning { cursor: grabbing; }
 	#view { display: block; width: 100%; height: 100%; touch-action: none; }
 	#banner {
 		position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
@@ -143,7 +144,8 @@
 
 	#modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 	#vehicles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
-	#btn-transition { width: 100%; margin-top: 8px; }
+	#btn-transition, #btn-pitch-ramp { width: 100%; margin-top: 8px; }
+	#pitch-ramp-status { color: var(--muted); margin: 6px 0 0; }
 	[hidden] { display: none !important; }
 	button {
 		font: inherit; color: var(--text); background: var(--bg);
@@ -226,6 +228,8 @@
 				<button type="button" data-vehicle="tailsitter">Tailsitter</button>
 			</div>
 			<button type="button" id="btn-transition" class="ts-only" hidden><span class="key">T</span><span id="btn-transition-label">Перехід у горизонтальний політ</span></button>
+			<button type="button" id="btn-pitch-ramp" class="ts-only" hidden>Зліт до 100 м і перехід на 90°</button>
+			<p id="pitch-ramp-status" role="status" hidden></p>
 		</section>
 
 		<section>
@@ -336,8 +340,10 @@
 		</section>
 
 		<section>
-			<h2>Клавіші</h2>
+			<h2>Керування</h2>
 			<ul class="keys">
+				<li>Коліщатко миші над симуляцією змінює масштаб</li>
+				<li>Утримуйте коліщатко та перетягуйте сцену. <kbd>R</kbd> знову прив’язує вид до апарата й скидає симуляцію</li>
 				<li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> або <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — керування</li>
 				<li><kbd>1</kbd>–<kbd>6</kbd> або <kbd>M</kbd> — режим</li>
 				<li><kbd>V</kbd> — квадротор / tailsitter</li>

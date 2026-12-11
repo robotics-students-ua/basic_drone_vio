@@ -25,6 +25,9 @@ const CRASH_ANGLE = 0.8;   // rad, |theta| at touchdown that counts as a crash
 const GROUND_FRICTION = 0.95;
 const TRAIL_LENGTH = 3000;
 export const TRANSITION_SPEED = 15; // m/s, cruise speed for the tailsitter transition button
+const PITCH_RAMP_Z = -100;   // m, launch threshold and cruise altitude
+const CLIMB_SPEED = 11;    // m/s, upward speed setpoint until the pitch ramp starts
+const PITCH_RAMP_TIME = 2;   // s
 // The tailsitter stands on the trailing edges of its wings, below the CoM
 const GEAR_HEIGHT = { quad: 0, tailsitter: 0.33 };
 
@@ -49,6 +52,7 @@ export class World {
 
 	// Tailsitter: switch to velocity mode and fly to cruise speed, or back to hover
 	toggleTransition() {
+		this.pitchRamp = null;
 		const q = this.quad;
 		const cruising = q.mode === 'velocity' && Math.abs(q.x_dot_sp) >= TRANSITION_SPEED - 1e-6;
 		if (q.mode !== 'velocity') this.setMode('velocity');
@@ -57,8 +61,40 @@ export class World {
 		q.z_dot_sp = 0;
 	}
 
-	reset() {
-		this.quad.reset();
+	startPitchRamp() {
+		if (!this.isTailsitter) return;
+		this.reset({ z: -GEAR_HEIGHT.tailsitter });
+		this.setMode('stab');
+		this.pitchRamp = { phase: 'climb', step: 0 };
+	}
+
+	updatePitchRamp() {
+		// Same sequence as simulate_pitch_ramp() in 4.tailsitter_transition.py.
+		const q = this.quad;
+		const ramp = this.pitchRamp;
+		if (ramp.phase === 'climb' && q.z <= PITCH_RAMP_Z) ramp.phase = 'ramp';
+		if (ramp.phase === 'climb') {
+			const aZ = Math.max(-q.a_max, Math.min(q.a_max, q.k_p_v * (-CLIMB_SPEED - q.z_dot)));
+			q.T_z_sp = q.m * (q.g - aZ);
+			return;
+		}
+		if (ramp.phase === 'ramp') {
+			const rampSteps = Math.round(PITCH_RAMP_TIME / q.dt);
+			if (ramp.step <= rampSteps) {
+				q.theta_sp = -Math.PI / 2 * (ramp.step / rampSteps);
+				q.T_z_sp = q.m * q.g;
+				ramp.step++;
+				return;
+			}
+			ramp.phase = 'cruise';
+			q.setMode('velocity');
+		}
+		q.x_dot_sp = TRANSITION_SPEED;
+		q.z_dot_sp = q.k_p_z * (PITCH_RAMP_Z - q.z);
+	}
+
+	reset(state) {
+		this.quad.reset(state);
 		this.quad.T_z_sp = this.quad.m * this.quad.g;
 		this.t = 0;
 		this.accumulator = 0;
@@ -71,6 +107,7 @@ export class World {
 	// Switching mode starts the new mode from a neutral, safe setpoint
 	setMode(mode) {
 		if (!MODES.includes(mode)) return;
+		this.pitchRamp = null;
 		const q = this.quad;
 		q.setMode(mode);
 		switch (mode) {
@@ -90,6 +127,7 @@ export class World {
 
 	// Pilot input: dx, dz in {-1, 0, 1}; dx = +1 means "right", dz = -1 means "up"
 	input(dx, dz) {
+		this.pitchRamp = null;
 		const q = this.quad;
 		switch (q.mode) {
 			case 'crash':
@@ -140,6 +178,7 @@ export class World {
 
 	stepOnce() {
 		const q = this.quad;
+		if (this.pitchRamp) this.updatePitchRamp();
 		q.updateControl();
 		q.step();
 		this.t += q.dt;
