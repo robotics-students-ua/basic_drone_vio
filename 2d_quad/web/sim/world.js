@@ -2,6 +2,12 @@
 // pilot input per mode, trail. Kept free of DOM code.
 
 import { Quad2D, MODES } from './quad2d.js';
+import { Tailsitter2D } from './tailsitter2d.js';
+
+export const VEHICLES = {
+	quad: () => new Quad2D(),
+	tailsitter: () => new Tailsitter2D(),
+};
 
 // Step sizes per key press, as in 2.dynamics_online.py
 export const STEPS = {
@@ -18,11 +24,37 @@ const CRASH_SPEED = 3.0;   // m/s, vertical touchdown speed that counts as a cra
 const CRASH_ANGLE = 0.8;   // rad, |theta| at touchdown that counts as a crash
 const GROUND_FRICTION = 0.95;
 const TRAIL_LENGTH = 3000;
+export const TRANSITION_SPEED = 15; // m/s, cruise speed for the tailsitter transition button
+// The tailsitter stands on the trailing edges of its wings, below the CoM
+const GEAR_HEIGHT = { quad: 0, tailsitter: 0.33 };
 
 export class World {
-	constructor() {
-		this.quad = new Quad2D();
+	constructor(vehicle = 'quad') {
+		this.setVehicle(vehicle);
+	}
+
+	// Swap the airframe; starts again from hover in the same mode
+	setVehicle(vehicle) {
+		if (!(vehicle in VEHICLES)) return;
+		const mode = this.quad?.mode ?? 'stab';
+		this.vehicle = vehicle;
+		this.quad = VEHICLES[vehicle]();
 		this.reset();
+		this.setMode(mode);
+	}
+
+	get isTailsitter() {
+		return this.vehicle === 'tailsitter';
+	}
+
+	// Tailsitter: switch to velocity mode and fly to cruise speed, or back to hover
+	toggleTransition() {
+		const q = this.quad;
+		const cruising = q.mode === 'velocity' && Math.abs(q.x_dot_sp) >= TRANSITION_SPEED - 1e-6;
+		if (q.mode !== 'velocity') this.setMode('velocity');
+		const dir = Math.abs(q.x_dot) > 1 ? Math.sign(q.x_dot) : 1;
+		q.x_dot_sp = cruising ? 0 : dir * TRANSITION_SPEED;
+		q.z_dot_sp = 0;
 	}
 
 	reset() {
@@ -121,16 +153,17 @@ export class World {
 
 	groundContact() {
 		const q = this.quad;
-		this.onGround = q.z >= 0;
+		const z_ground = -GEAR_HEIGHT[this.vehicle];
+		this.onGround = q.z >= z_ground;
 		if (!this.onGround) return;
 		if (q.z_dot > CRASH_SPEED || Math.abs(q.theta) > CRASH_ANGLE) {
 			this.crashed = true;
 		}
-		q.z = 0;
+		q.z = z_ground;
 		q.z_dot = Math.min(q.z_dot, 0);
 		q.x_dot *= GROUND_FRICTION;
 		if (!this.crashed) {
-			// lands level on its skids
+			// lands level on its skids (tailsitter: on its tail)
 			q.theta = 0;
 			q.theta_dot = 0;
 		}

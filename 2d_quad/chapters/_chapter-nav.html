@@ -1,0 +1,21 @@
+<nav class="chapter-nav" aria-label="Розділи курсу">
+  <ul>
+    <li><a href="00_introduction.html">0. Вступ</a></li>
+    <li><a href="00_prerequisites.html">Математичні основи</a></li>
+    <li><a href="01_planar_quad_dynamics.html">1. Динаміка</a></li>
+    <li><a href="02_planar_quad_control.html">2. Керування</a></li>
+    <li><a href="03_state_estimation.html">3. Датчики</a></li>
+    <li><a href="04_kalman_filter.html">4. Фільтр Калмана</a></li>
+    <li><a href="05_ekf.html">5. EKF</a></li>
+    <li><a href="06_camera_pose.html">6. Камера</a></li>
+    <li><a href="07_tailsitter.html">7. Tailsitter</a></li>
+  </ul>
+</nav>
+<script>
+  for (const link of document.querySelectorAll('.chapter-nav a')) {
+    if (link.pathname === window.location.pathname) {
+      link.setAttribute('aria-current', 'page');
+      break;
+    }
+  }
+</script>

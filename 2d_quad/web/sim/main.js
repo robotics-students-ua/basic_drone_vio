@@ -1,7 +1,7 @@
 // UI glue: keyboard, touch pad, mode buttons, readouts, animation loop.
 
 import { MODES } from './quad2d.js';
-import { World } from './world.js';
+import { World, VEHICLES, TRANSITION_SPEED } from './world.js';
 import { Renderer, ImageView } from './render.js';
 import { Camera } from './vision.js';
 
@@ -39,14 +39,14 @@ const KEY_DIRS = {
 	ArrowDown: [0, 1], KeyS: [0, 1],
 };
 
-const world = new World();
+const params = new URLSearchParams(location.search);
+const world = new World(params.get('vehicle') in VEHICLES ? params.get('vehicle') : 'quad');
 const renderer = new Renderer(document.getElementById('view'));
 const camera = new Camera();
 const imageView = new ImageView(document.getElementById('image'));
 let paused = false;
 let visionOn = false;
 
-const params = new URLSearchParams(location.search);
 if (MODES.includes(params.get('mode'))) world.setMode(params.get('mode'));
 
 // --- mode buttons ---
@@ -70,6 +70,10 @@ window.addEventListener('keydown', (e) => {
 		world.setMode(MODES[Number(e.code.slice(5)) - 1]);
 	} else if (e.code === 'KeyM') {
 		world.cycleMode();
+	} else if (e.code === 'KeyV') {
+		setVehicle(world.isTailsitter ? 'quad' : 'tailsitter');
+	} else if (e.code === 'KeyT') {
+		if (world.isTailsitter) world.toggleTransition();
 	} else if (e.code === 'KeyR') {
 		resetAll();
 	} else if (e.code === 'Space') {
@@ -97,6 +101,7 @@ for (const btn of document.querySelectorAll('[data-dir]')) {
 }
 document.getElementById('btn-reset').addEventListener('click', (e) => { resetAll(); e.currentTarget.blur(); });
 document.getElementById('btn-neutral').addEventListener('click', (e) => { world.neutral(); e.currentTarget.blur(); });
+document.getElementById('btn-transition').addEventListener('click', (e) => { world.toggleTransition(); e.currentTarget.blur(); });
 document.getElementById('btn-pause').addEventListener('click', (e) => { paused = !paused; e.currentTarget.blur(); });
 
 function resetAll() {
@@ -133,13 +138,18 @@ setVision(params.get('vision') === 'on');
 
 // --- disturbances, motors, gains ---
 // Kept here (not in Quad2D) because quad.reset() restores the defaults.
-const DEFAULT_GAINS = { K_p_theta_dot: 0.2, K_p_theta: 2.0, k_p_v: 1.0, k_p_x: 0.3, k_p_z: 0.5 };
+// The tailsitter needs a faster attitude loop (chapter 7)
+const DEFAULT_GAINS = {
+	quad: { K_p_theta_dot: 0.2, K_p_theta: 2.0, k_p_v: 1.0, k_p_x: 0.3, k_p_z: 0.5 },
+	tailsitter: { K_p_theta_dot: 0.6, K_p_theta: 6.0, k_p_v: 1.0, k_p_x: 0.3, k_p_z: 0.5 },
+};
 const settings = {
 	wind: Number(params.get('wind')) || 0,
 	k_i_v: Number(params.get('ki')) || 0,
 	motors: params.get('motors') === 'on',
 	tilt: params.get('tilt') === 'on',
-	gains: { ...DEFAULT_GAINS },
+	aeroComp: params.get('aero') !== 'off',
+	gains: { ...DEFAULT_GAINS[world.vehicle] },
 };
 
 function applySettings() {
@@ -150,6 +160,7 @@ function applySettings() {
 	q.u_max = settings.motors ? q.m * q.g : null;
 	q.motor_tau = settings.motors ? 0.05 : 0;
 	q.theta_max = settings.tilt ? Math.PI / 6 : null;
+	if (world.isTailsitter) q.aero_comp = settings.aeroComp;
 	Object.assign(q, settings.gains);
 }
 
@@ -167,16 +178,40 @@ const gainSliders = [
 	['g-kw', 'K_p_theta_dot'], ['g-kth', 'K_p_theta'], ['g-kv', 'k_p_v'], ['g-kx', 'k_p_x'], ['g-kz', 'k_p_z'],
 ].map(([id, key]) => bindSetting(id, () => settings.gains[key], (v) => { settings.gains[key] = v; }, (v) => v.toFixed(2)));
 $('btn-gains').addEventListener('click', (e) => {
-	settings.gains = { ...DEFAULT_GAINS };
+	settings.gains = { ...DEFAULT_GAINS[world.vehicle] };
 	gainSliders.forEach((show) => show());
 	applySettings();
 	e.currentTarget.blur();
 });
-for (const [id, key] of [['motors', 'motors'], ['tilt', 'tilt']]) {
+for (const [id, key] of [['motors', 'motors'], ['tilt', 'tilt'], ['aero-comp', 'aeroComp']]) {
 	$(id).checked = settings[key];
 	$(id).addEventListener('change', (e) => { settings[key] = e.target.checked; applySettings(); e.target.blur(); });
 }
 applySettings();
+
+// --- vehicle ---
+const vehicleBar = $('vehicles');
+for (const b of vehicleBar.children) {
+	b.addEventListener('click', () => { setVehicle(b.dataset.vehicle); b.blur(); });
+}
+
+function setVehicle(vehicle) {
+	world.setVehicle(vehicle);
+	camera.reset();
+	settings.gains = { ...DEFAULT_GAINS[world.vehicle] };
+	gainSliders.forEach((show) => show());
+	applySettings();
+	showVehicle();
+}
+
+function showVehicle() {
+	const ts = world.isTailsitter;
+	for (const b of vehicleBar.children) b.classList.toggle('active', b.dataset.vehicle === world.vehicle);
+	for (const el of document.querySelectorAll('.ts-only')) el.hidden = !ts;
+	for (const el of document.querySelectorAll('.quad-only')) el.hidden = ts;
+	$('title').textContent = ts ? 'Плоский tailsitter' : 'Плоский квадрокоптер';
+}
+showVehicle();
 
 // --- readouts ---
 const fmt = (v, d = 2) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
@@ -212,6 +247,15 @@ function updatePanel() {
 	const saturated = q.u_max !== null && Math.max(q.u1, q.u2) >= q.u_max - 1e-6;
 	$('r-u').classList.toggle('warn', q.u1 < 0 || q.u2 < 0 || saturated);
 	$('r-int').textContent = `${fmt(q.a_int[0])}, ${fmt(q.a_int[1])} м/с²`;
+	if (world.isTailsitter) {
+		$('r-v').textContent = fmt(q.airspeed, 1) + ' м/с';
+		$('r-alpha').textContent = deg(q.alpha);
+		$('r-alpha').classList.toggle('warn', q.airspeed > 1 && Math.abs(q.alpha) > q.alpha_stall);
+		$('r-ld').textContent = `${fmt(q.L, 1)}, ${fmt(q.D, 1)} Н`;
+		$('r-ma').textContent = fmt(q.M_a, 3) + ' Н·м';
+		const cruising = q.mode === 'velocity' && Math.abs(q.x_dot_sp) >= TRANSITION_SPEED - 1e-6;
+		$('btn-transition-label').textContent = cruising ? 'Повернутися до зависання' : 'Перехід у горизонтальний політ';
+	}
 	const banner = $('banner');
 	banner.hidden = !(world.crashed || paused);
 	banner.textContent = world.crashed ? 'Аварія! Натисніть R, щоб почати знову' : 'Пауза (P)';

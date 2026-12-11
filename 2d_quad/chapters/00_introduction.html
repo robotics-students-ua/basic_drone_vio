@@ -69,6 +69,8 @@ window.Quarto = {
 };
 </script>
 
+<link rel="stylesheet" href="chapter-nav.css">
+<link rel="stylesheet" href="chapter-ink.css">
 </head>
 
 <body class="quarto-light">
@@ -105,6 +107,27 @@ window.Quarto = {
 </nav>
 </div>
 <main class="content" id="quarto-document-content">
+<nav class="chapter-nav" aria-label="Розділи курсу">
+  <ul>
+    <li><a href="00_introduction.html">0. Вступ</a></li>
+    <li><a href="00_prerequisites.html">Математичні основи</a></li>
+    <li><a href="01_planar_quad_dynamics.html">1. Динаміка</a></li>
+    <li><a href="02_planar_quad_control.html">2. Керування</a></li>
+    <li><a href="03_state_estimation.html">3. Датчики</a></li>
+    <li><a href="04_kalman_filter.html">4. Фільтр Калмана</a></li>
+    <li><a href="05_ekf.html">5. EKF</a></li>
+    <li><a href="06_camera_pose.html">6. Камера</a></li>
+    <li><a href="07_tailsitter.html">7. Tailsitter</a></li>
+  </ul>
+</nav>
+<script>
+  for (const link of document.querySelectorAll('.chapter-nav a')) {
+    if (link.pathname === window.location.pathname) {
+      link.setAttribute('aria-current', 'page');
+      break;
+    }
+  }
+</script>
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
@@ -349,34 +372,44 @@ window.Quarto = {
 </thead>
 <tbody>
 <tr class="odd">
+<td><a href="00_prerequisites.html">Математичні основи</a></td>
+<td>Як працювати з векторами та переходити між системами координат?</td>
+<td>—</td>
+</tr>
+<tr class="even">
 <td><a href="01_planar_quad_dynamics.html">1. Динаміка</a></td>
 <td>Як тяга і момент рухають дрон?</td>
 <td><a href="../1.dynamics.py"><code>1.dynamics.py</code></a>, <a href="../quad_2d.py"><code>quad_2d.py</code></a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="02_planar_quad_control.html">2. Керування</a></td>
 <td>Як змусити його летіти туди, куди треба?</td>
 <td><a href="../2.dynamics_online.py"><code>2.dynamics_online.py</code></a>, <a href="../simulator.py"><code>simulator.py</code></a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="03_state_estimation.html">3. Датчики</a></td>
 <td>Що вимірює IMU і чому її замало?</td>
 <td><a href="../1.dynamics.py"><code>1.dynamics.py</code></a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="04_kalman_filter.html">4. Фільтр Калмана</a></td>
 <td>Як поєднати кілька неточних датчиків?</td>
 <td><a href="../1.dynamics.py"><code>1.dynamics.py</code></a>, <a href="../ekf.py"><code>ekf.py</code></a></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="05_ekf.html">5. EKF</a></td>
 <td>Як оцінити весь стан і що взагалі можна оцінити?</td>
 <td><a href="../ekf.py"><code>ekf.py</code></a></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="06_camera_pose.html">6. Камера</a></td>
 <td>Як визначити положення з зображення?</td>
 <td><a href="../vision_1.py"><code>vision_1.py</code></a>, <a href="../3.dynamics_online_vision.py"><code>3.dynamics_online_vision.py</code></a></td>
+</tr>
+<tr class="even">
+<td><a href="07_tailsitter.html">7. Tailsitter</a></td>
+<td>Що змінює крило і як перейти в горизонтальний політ?</td>
+<td><a href="../tailsitter_2d.py"><code>tailsitter_2d.py</code></a>, <a href="../4.tailsitter_transition.py"><code>4.tailsitter_transition.py</code></a></td>
 </tr>
 </tbody>
 </table>
@@ -391,7 +424,7 @@ window.Quarto = {
 <li>запустіть у папці <code>2d_quad/web</code> команду <code>python3 -m http.server 8000</code>;</li>
 <li>відкрийте <code>http://localhost:8000/sim/</code>.</li>
 </ul>
-<p>Стрілки керують дроном, клавіші 1–6 перемикають режими польоту, прапорець «Камера» вмикає камеру з розділу 6.</p>
+<p>Стрілки керують дроном, клавіші 1–6 перемикають режими польоту, прапорець «Камера» вмикає камеру з розділу 6, клавіша <kbd>V</kbd> замінює квадрокоптер на tailsitter з розділу 7.</p>
 </section>
 <section id="код-на-python" class="level2" data-number="6.2">
 <h2 data-number="6.2" class="anchored" data-anchor-id="код-на-python"><span class="header-section-number">6.2</span> Код на Python</h2>
@@ -400,7 +433,8 @@ window.Quarto = {
 <section id="що-треба-знати-заздалегідь" class="level2" data-number="6.3">
 <h2 data-number="6.3" class="anchored" data-anchor-id="що-треба-знати-заздалегідь"><span class="header-section-number">6.3</span> Що треба знати заздалегідь</h2>
 <ul>
-<li><strong>Обов’язково</strong>: вектори й матриці (множення, поворот), похідна, базовий Python.</li>
+<li><strong>Вектори й матриці</strong>: множення, поворот і зміну координат розбираємо в <a href="00_prerequisites.html">математичних основах</a>.</li>
+<li><strong>Також знадобляться</strong>: похідна й базовий Python.</li>
 <li><strong>Корисно</strong>: диференціальні рівняння, основи теорії ймовірностей (середнє, дисперсія, нормальний розподіл). Потрібне мінімальне ми нагадаємо в розділі 4.</li>
 </ul>
 </section>
@@ -477,6 +511,18 @@ window.Quarto = {
 
 </main>
 <!-- /main column -->
+<canvas id="chapter-ink-canvas" aria-hidden="true"></canvas>
+<div id="chapter-ink-toolbar" role="group" aria-label="Рукописні позначки" hidden="">
+  <div id="chapter-ink-tools" role="group" aria-label="Інструменти малювання" hidden="">
+    <button type="button" data-ink-color="" aria-keyshortcuts="R">Чорний [R]</button>
+    <button type="button" data-ink-eraser="" aria-pressed="false" aria-keyshortcuts="E">Гумка [E]</button>
+    <button type="button" data-ink-undo="" aria-keyshortcuts="Control+Z Meta+Z" title="Ctrl+Z / ⌘Z">Скасувати</button>
+    <button type="button" data-ink-redo="" aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z" title="Ctrl+Shift+Z / Ctrl+Y / ⇧⌘Z">Повторити</button>
+    <button type="button" data-ink-clear="">Очистити</button>
+  </div>
+  <button type="button" data-ink-toggle="" aria-pressed="false" aria-keyshortcuts="C">Перо [C]</button>
+</div>
+<script src="chapter-ink.js" defer=""></script>
 <script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
     const icon = "";

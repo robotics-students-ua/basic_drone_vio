@@ -13,6 +13,9 @@ const TOP_MARGIN_IMAGE = 150; // ... when the camera image strip covers the top 
 const THRUST_ARROW_M = 0.8;  // arrow length (m) for a rotor carrying m*g/2
 const STRIPE_BAND_PX = 10;   // height of the striped band on the ground surface
 const SKY_RAY_M = 100;       // length of a FOV edge ray that never hits the ground
+// Tailsitter wing drawing (body frame, m): chord along z_B, leading edge toward -z_B
+const WING_LE = -0.07, WING_TE = 0.33, WING_THICKNESS = 0.3;  // thickness relative to chord, exaggerated
+const AERO_ARROW_MAX_M = 3.0; // lift / drag arrows use the thrust scale, capped at this length
 
 export class Renderer {
 	constructor(canvas) {
@@ -48,6 +51,9 @@ export class Renderer {
 			ray: v('--sim-ray'),
 			ghost: v('--sim-ghost'),
 			wind: v('--sim-wind'),
+			lift: v('--sim-lift'),
+			drag: v('--sim-drag'),
+			wing: v('--sim-wing'),
 		};
 	}
 
@@ -102,6 +108,7 @@ export class Renderer {
 		if (camera) this.drawFov(q, camera);
 		this.drawSetpoint(q);
 		this.drawDrone(q);
+		if ('alpha' in q) this.drawAeroForces(q);
 		this.drawWind(q);
 		if (camera?.estimate) this.drawEstimate(q, camera);
 	}
@@ -239,6 +246,8 @@ export class Renderer {
 			if (Math.abs(len) > 0.02) this.arrow(...base, ...tip, u >= 0 && !saturated ? c.thrust : c.thrustNeg, 2.5);
 		}
 
+		if ('alpha' in q) this.drawWings(q);
+
 		// arm
 		const [lx, lz] = this.toScreen(...this.bodyToWorld(q, -r, 0));
 		const [rx, rz] = this.toScreen(...this.bodyToWorld(q, r, 0));
@@ -263,6 +272,45 @@ export class Renderer {
 		const [nx, nz] = this.toScreen(...this.bodyToWorld(q, r, 0));
 		ctx.fillStyle = c.nose;
 		ctx.beginPath(); ctx.arc(nx, nz, 4.5, 0, 2 * Math.PI); ctx.fill();
+	}
+
+	// Tailsitter: two symmetric airfoils (a biplane), one behind each rotor
+	drawWings(q) {
+		const ctx = this.ctx;
+		const chord = WING_TE - WING_LE;
+		const N = 16;
+		ctx.fillStyle = this.colors.wing;
+		ctx.strokeStyle = this.colors.body;
+		ctx.lineWidth = 1.5;
+		for (const bx of [q.r, -q.r]) {
+			const upper = [], lower = [];
+			for (let i = 0; i <= N; i++) {
+				const t = (i / N) ** 2; // denser near the leading edge
+				// NACA 4-digit thickness distribution
+				const yt = 5 * WING_THICKNESS * chord *
+					(0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t ** 2 + 0.2843 * t ** 3 - 0.1036 * t ** 4);
+				const bz = WING_LE + t * chord;
+				upper.push(this.toScreen(...this.bodyToWorld(q, bx + yt, bz)));
+				lower.push(this.toScreen(...this.bodyToWorld(q, bx - yt, bz)));
+			}
+			ctx.beginPath();
+			upper.forEach(([sx, sy], i) => (i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy)));
+			lower.reverse().forEach(([sx, sy]) => ctx.lineTo(sx, sy));
+			ctx.closePath();
+			ctx.fill();
+			ctx.stroke();
+		}
+	}
+
+	// Tailsitter: lift (across the airflow) and drag (against it) at the CoM
+	drawAeroForces(q) {
+		if (q.airspeed < 0.5) return;
+		const scale = THRUST_ARROW_M / (q.m * q.g / 2); // m per N, same as the rotor arrows
+		const ex = q.x_dot / q.airspeed, ez = q.z_dot / q.airspeed;
+		const len = (F) => Math.sign(F) * Math.min(Math.abs(F) * scale, AERO_ARROW_MAX_M);
+		const l = len(q.L), d = len(q.D);
+		this.arrow(q.x, q.z, q.x + l * ez, q.z - l * ex, this.colors.lift, 2.5);
+		this.arrow(q.x, q.z, q.x - d * ex, q.z - d * ez, this.colors.drag, 2.5);
 	}
 
 	drawStripes() {

@@ -1,9 +1,12 @@
 // Replays the scenarios from reference.json (made by make_reference.py)
-// through quad2d.js and checks that the JS port matches quad_2d.py.
+// through quad2d.js / tailsitter2d.js and checks that the JS ports match the Python.
 // Run from 2d_quad/web/test:  node compare.mjs
 
 import { readFileSync } from 'node:fs';
 import { Quad2D } from '../sim/quad2d.js';
+import { Tailsitter2D } from '../sim/tailsitter2d.js';
+
+const VEHICLES = { quad: Quad2D, tailsitter: Tailsitter2D };
 
 const TOL = 1e-6;
 
@@ -11,7 +14,7 @@ const ref = JSON.parse(readFileSync(new URL('./reference.json', import.meta.url)
 let failed = 0;
 
 for (const sc of ref.scenarios) {
-	const q = new Quad2D(sc.ctor);
+	const q = new VEHICLES[sc.vehicle](sc.ctor);
 	q.reset();
 	q.setMode(sc.mode);
 	Object.assign(q, sc.settings);
@@ -34,7 +37,7 @@ for (const sc of ref.scenarios) {
 	}
 	const ok = maxErr < TOL;
 	if (!ok) failed++;
-	console.log(`${ok ? 'ok  ' : 'FAIL'} ${sc.name.padEnd(24)} max error ${maxErr.toExponential(2)}${ok ? '' : ` (${worst})`}`);
+	console.log(`${ok ? 'ok  ' : 'FAIL'} ${sc.name.padEnd(30)} max error ${maxErr.toExponential(2)}${ok ? '' : ` (${worst})`}`);
 }
 
 console.log(failed ? `${failed} scenario(s) differ` : 'JS matches Python');

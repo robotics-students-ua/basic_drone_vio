@@ -77,11 +77,12 @@ export class Quad2D {
 			this.u1 = u1_cmd;
 			this.u2 = u2_cmd;
 		}
-		// Physics update
+		// Physics update (aerodynamic wrench is zero for the quad, see tailsitter2d.js)
+		const [F_a_x, F_a_z, M_a] = this.aeroWrench();
 		const T = this.u1 + this.u2;
-		const x_ddot = -T * Math.sin(this.theta) / this.m + this.F_dist[0] / this.m;
-		const z_ddot = this.g - T * Math.cos(this.theta) / this.m + this.F_dist[1] / this.m;
-		const theta_ddot = this.r * (this.u1 - this.u2) / this.I_yy;
+		const x_ddot = -T * Math.sin(this.theta) / this.m + (this.F_dist[0] + F_a_x) / this.m;
+		const z_ddot = this.g - T * Math.cos(this.theta) / this.m + (this.F_dist[1] + F_a_z) / this.m;
+		const theta_ddot = (this.r * (this.u1 - this.u2) + M_a) / this.I_yy;
 		this.x_ddot = x_ddot;
 		this.z_ddot = z_ddot;
 
@@ -94,6 +95,11 @@ export class Quad2D {
 		this.theta += this.theta_dot * this.dt;
 
 		return this.getState();
+	}
+
+	// Aerodynamic force (world frame, N) and pitch moment (N·m). The quad ignores them.
+	aeroWrench() {
+		return [0.0, 0.0, 0.0];
 	}
 
 	getState() {

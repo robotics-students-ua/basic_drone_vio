@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planar Quad Simulator</title>
+<title>Planar Quad / Tailsitter Simulator</title>
 <style>
 	:root {
 		--bg: #f6f7f9;
@@ -36,6 +36,9 @@
 		--sim-ray: #c98a12;
 		--sim-ghost: #8a4fd1;
 		--sim-wind: #4a90a8;
+		--sim-lift: #138a8a;
+		--sim-drag: #c2570c;
+		--sim-wing: #b9c3cf;
 	}
 	@media (prefers-color-scheme: dark) {
 		:root:not([data-theme="light"]) {
@@ -69,6 +72,9 @@
 			--sim-ray: #d9a440;
 			--sim-ghost: #b48cf2;
 			--sim-wind: #6fb6cf;
+			--sim-lift: #4fd1c5;
+			--sim-drag: #f59e5b;
+			--sim-wing: #4a5868;
 		}
 	}
 	:root[data-theme="dark"] {
@@ -102,6 +108,9 @@
 		--sim-ray: #d9a440;
 		--sim-ghost: #b48cf2;
 		--sim-wind: #6fb6cf;
+		--sim-lift: #4fd1c5;
+		--sim-drag: #f59e5b;
+		--sim-wing: #4a5868;
 	}
 
 	* { box-sizing: border-box; }
@@ -133,6 +142,9 @@
 	h2 { font-size: 12px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 
 	#modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+	#vehicles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+	#btn-transition { width: 100%; margin-top: 8px; }
+	[hidden] { display: none !important; }
 	button {
 		font: inherit; color: var(--text); background: var(--bg);
 		border: 1px solid var(--border); border-radius: 6px;
@@ -193,7 +205,7 @@
 </head>
 <body>
 	<div class="stage">
-		<canvas id="view" aria-label="Симуляція плоского квадрокоптера"></canvas>
+		<canvas id="view" aria-label="Симуляція плоского апарата"></canvas>
 		<div class="image-strip" id="image-strip" hidden>
 			<div class="caption">
 				<span>Зображення камери</span>
@@ -205,7 +217,16 @@
 	</div>
 
 	<aside class="panel">
-		<h1>Плоский квадрокоптер</h1>
+		<h1 id="title">Плоский квадрокоптер</h1>
+
+		<section>
+			<h2>Апарат</h2>
+			<div id="vehicles">
+				<button type="button" data-vehicle="quad">Квадротор</button>
+				<button type="button" data-vehicle="tailsitter">Tailsitter</button>
+			</div>
+			<button type="button" id="btn-transition" class="ts-only" hidden><span class="key">T</span><span id="btn-transition-label">Перехід у горизонтальний політ</span></button>
+		</section>
 
 		<section>
 			<h2>Режим</h2>
@@ -243,6 +264,10 @@
 				<tr><td>θ̇</td><td id="r-thetadot"></td></tr>
 				<tr><td>u₁ (перед), u₂ (зад)</td><td id="r-u"></td></tr>
 				<tr><td>інтеграл a<sub>int</sub></td><td id="r-int"></td></tr>
+				<tr class="ts-only" hidden><td>повітряна швидкість V</td><td id="r-v"></td></tr>
+				<tr class="ts-only" hidden><td>кут атаки α</td><td id="r-alpha"></td></tr>
+				<tr class="ts-only" hidden><td>підйомна сила L, опір D</td><td id="r-ld"></td></tr>
+				<tr class="ts-only" hidden><td>аеро момент M<sub>a</sub></td><td id="r-ma"></td></tr>
 			</table>
 		</section>
 
@@ -257,7 +282,8 @@
 				<input type="range" id="ki" min="0" max="1.5" step="0.05">
 			</div>
 			<label class="toggle" style="margin-top: 10px"><input type="checkbox" id="motors"> <span>Реалістичні мотори (u<sub>max</sub> = mg, τ = 50 мс)</span></label>
-			<label class="toggle" style="margin-top: 6px"><input type="checkbox" id="tilt"> <span>Межа нахилу 30°</span></label>
+			<label class="toggle quad-only" style="margin-top: 6px"><input type="checkbox" id="tilt"> <span>Межа нахилу 30°</span></label>
+			<label class="toggle ts-only" style="margin-top: 6px" hidden><input type="checkbox" id="aero-comp"> <span>Модель аеродинаміки в регуляторі</span></label>
 			<details style="margin-top: 10px">
 				<summary>Коефіцієнти регуляторів</summary>
 				<div class="slider">
@@ -314,6 +340,8 @@
 			<ul class="keys">
 				<li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> або <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — керування</li>
 				<li><kbd>1</kbd>–<kbd>6</kbd> або <kbd>M</kbd> — режим</li>
+				<li><kbd>V</kbd> — квадротор / tailsitter</li>
+				<li><kbd>T</kbd> — tailsitter: перехід у горизонтальний політ і назад</li>
 				<li><kbd>Пробіл</kbd> — нейтраль (відпустити ручки)</li>
 				<li><kbd>P</kbd> — пауза, <kbd>R</kbd> — скинути</li>
 			</ul>

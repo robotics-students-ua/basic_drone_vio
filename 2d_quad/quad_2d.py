@@ -73,10 +73,11 @@ class Quad2D:
 			self.u2 += (u2_cmd - self.u2) * alpha
 		else:
 			self.u1, self.u2 = u1_cmd, u2_cmd
-		# Physics update
-		x_ddot = -(self.u1 + self.u2) * np.sin(self.theta) / self.m + self.F_dist[0] / self.m
-		z_ddot = self.g - (self.u1 + self.u2) * np.cos(self.theta) / self.m + self.F_dist[1] / self.m
-		theta_ddot = self.r * (self.u1 - self.u2) / self.I_yy
+		# Physics update (aerodynamic wrench is zero for the quad, see tailsitter_2d.py)
+		F_a_x, F_a_z, M_a = self.aero_wrench()
+		x_ddot = -(self.u1 + self.u2) * np.sin(self.theta) / self.m + (self.F_dist[0] + F_a_x) / self.m
+		z_ddot = self.g - (self.u1 + self.u2) * np.cos(self.theta) / self.m + (self.F_dist[1] + F_a_z) / self.m
+		theta_ddot = (self.r * (self.u1 - self.u2) + M_a) / self.I_yy
 		self.x_ddot, self.z_ddot = x_ddot, z_ddot
 
 		self.x_dot += x_ddot * self.dt
@@ -88,6 +89,10 @@ class Quad2D:
 		self.theta += self.theta_dot * self.dt
 
 		return self.get_state()
+
+	def aero_wrench(self):
+		# Aerodynamic force (world frame, N) and pitch moment (N·m). The quad ignores them.
+		return 0.0, 0.0, 0.0
 
 	def get_state(self):
 		return np.array([self.x, self.z, self.theta, self.x_dot, self.z_dot, self.theta_dot])

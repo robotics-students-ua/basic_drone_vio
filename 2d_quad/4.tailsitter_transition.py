@@ -1,0 +1,199 @@
+"""
+Chapter 7: planar tailsitter.
+
+1. Aerodynamic coefficients C_L(alpha), C_D(alpha) over the full circle.
+2. Trim: attitude and thrust for level flight at every speed (hover -> cruise).
+3. Transition: hover -> 15 m/s -> hover, with and without the aerodynamic
+   model in the controller.
+
+Figures are saved to chapters/figures/ (used by chapters/07_tailsitter.qmd).
+Run:  python3 4.tailsitter_transition.py [--no-show]
+"""
+import os
+import sys
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+from tailsitter_2d import Tailsitter2D, trim
+
+FIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chapters', 'figures')
+V_CRUISE = 15.0     # m/s
+Z_HOLD = -20.0      # m, altitude held by a P loop on top of the velocity mode
+K_Z = 0.5           # 1/s
+
+
+def plot_coefficients(ts):
+	alpha = np.radians(np.linspace(-180, 180, 1441))
+	CL, CD = np.array([ts.coefficients(a) for a in alpha]).T
+	fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
+	deg = np.degrees(alpha)
+	ax[0].plot(deg, CL, label='$C_L$')
+	ax[0].plot(deg, CD, label='$C_D$')
+	ax[0].set_xlim(-180, 180)
+	ax[0].set_xticks(range(-180, 181, 45))
+	ax[0].set_title('Весь діапазон кутів атаки')
+	near = np.abs(deg) <= 40
+	ax[1].plot(deg[near], CL[near], label='$C_L$ (модель)')
+	ax[1].plot(deg[near], ts.CL_alpha * alpha[near], '--', color='gray', label=r'$C_{L\alpha}\,\alpha$ (без зриву)')
+	ax[1].plot(deg[near], CD[near], label='$C_D$')
+	ax[1].axvspan(-np.degrees(ts.alpha_stall), np.degrees(ts.alpha_stall), color='C2', alpha=0.08, label='безвідривне обтікання')
+	ax[1].set_ylim(-1.5, 1.5)
+	ax[1].set_title('Біля нуля: зрив потоку при $|\\alpha| \\approx 15°$')
+	for a in ax:
+		a.set_xlabel('кут атаки α, °')
+		a.grid(alpha=0.3)
+		a.legend(fontsize=9)
+	fig.tight_layout()
+	return fig
+
+
+def trim_curve(ts, speeds):
+	rows, th = [], 0.0
+	for V in speeds:
+		th, T = trim(ts, V, theta_guess=th)
+		alpha = ts.aero_at(th, V, 0.0)[3]
+		rows.append((th, T, alpha))
+	return np.array(rows)
+
+
+def plot_trim(ts):
+	V = np.linspace(0, 20, 201)
+	th, T, alpha = trim_curve(ts, V).T
+	fig, ax = plt.subplots(1, 3, figsize=(12, 3.6))
+	ax[0].plot(V, np.degrees(th))
+	ax[0].set_ylabel('θ, °')
+	ax[0].set_title('Кут тангажу')
+	ax[1].plot(V, T / (ts.m * ts.g), label='tailsitter')
+	ax[1].axhline(1.0, color='gray', ls='--', label='квадрокоптер (без опору)')
+	ax[1].set_ylabel('T / mg')
+	ax[1].set_title('Потрібна тяга')
+	ax[2].plot(V[1:], np.degrees(alpha[1:]))  # at V = 0 the angle of attack is undefined
+	ax[2].axhline(np.degrees(ts.alpha_stall), color='C3', ls=':', label='зрив')
+	ax[2].set_ylabel('α, °')
+	ax[2].set_title('Кут атаки')
+	for a in ax:
+		a.set_xlabel('швидкість V, м/с')
+		a.grid(alpha=0.3)
+		a.axvspan(0, 9, color='C1', alpha=0.08, label='крило в зриві')
+		a.legend(fontsize=9)
+	fig.tight_layout()
+	return fig
+
+
+def simulate(aero_comp, T_sim=40.0, t_go=2.0, t_back=20.0):
+	ts = Tailsitter2D()
+	ts.reset(z=Z_HOLD)
+	ts.aero_comp = aero_comp
+	ts.set_mode('velocity')
+	n = int(round(T_sim / ts.dt))
+	log = {k: np.zeros(n) for k in ['t', 'x', 'z', 'theta', 'theta_sp', 'x_dot', 'z_dot', 'T', 'alpha', 'L', 'D']}
+	for i in range(n):
+		t = i * ts.dt
+		ts.x_dot_sp = V_CRUISE if t_go <= t < t_back else 0.0
+		ts.z_dot_sp = K_Z * (Z_HOLD - ts.z)
+		ts.update_control()
+		ts.step()
+		for k, v in [('t', t), ('x', ts.x), ('z', ts.z), ('theta', ts.theta), ('theta_sp', ts.theta_sp),
+					 ('x_dot', ts.x_dot), ('z_dot', ts.z_dot), ('T', ts.u1 + ts.u2), ('alpha', ts.alpha),
+					 ('L', ts.L), ('D', ts.D)]:
+			log[k][i] = v
+	return log
+
+
+def plot_transition(runs):
+	fig, ax = plt.subplots(2, 2, figsize=(12, 6.5), sharex=True)
+	for name, log, style in runs:
+		t = log['t']
+		ax[0, 0].plot(t, log['x_dot'], style, label=name)
+		ax[0, 1].plot(t, -log['z'], style, label=name)
+		ax[1, 0].plot(t, np.degrees(log['theta']), style, label=name)
+		ax[1, 1].plot(t, log['T'], style, label=name)
+	ax[0, 0].plot(t, np.where((t >= 2) & (t < 20), V_CRUISE, 0), ':', color='gray', label='уставка')
+	ax[0, 0].set_ylabel('ẋ, м/с')
+	ax[0, 1].set_ylabel('висота h, м')
+	ax[1, 0].set_ylabel('θ, °')
+	ax[1, 1].set_ylabel('тяга T, Н')
+	ax[1, 1].axhline(9.81, color='gray', ls='--', lw=0.8)
+	for a in ax.flat:
+		a.grid(alpha=0.3)
+		a.legend(fontsize=9)
+	for a in ax[1]:
+		a.set_xlabel('t, с')
+	fig.tight_layout()
+	return fig
+
+
+def draw_vehicle(ax, x, z, theta, r=0.5, scale=2.5, color='k'):
+	# arm along x_B and the two wings along z_B (body frame -> world, h = -z)
+	c, s = np.cos(theta), np.sin(theta)
+	def w(bx, bz):
+		return x + scale * (c * bx + s * bz), -(z + scale * (-s * bx + c * bz))
+	for p, q in [((-r, 0), (r, 0)), ((r, -0.07), (r, 0.33)), ((-r, -0.07), (-r, 0.33))]:
+		(x0, h0), (x1, h1) = w(*p), w(*q)
+		ax.plot([x0, x1], [h0, h1], color=color, lw=2)
+	xt, ht = w(0, -0.6)
+	xc, hc = w(0, 0)
+	ax.annotate('', (xt, ht), (xc, hc), arrowprops=dict(arrowstyle='->', color='C2'))
+
+
+def plot_trajectory(log):
+	t, x, h, theta = log['t'], log['x'], -log['z'], log['theta']
+	dt = t[1] - t[0]
+	parts = [('Прямий перехід', [2.0, 3.5, 4.5, 5.5, 7.0]),
+			 ('Зворотний перехід', [22.5, 23.5, 24.5, 25.5, 28.0])]
+	fig, ax = plt.subplots(1, 2, figsize=(12, 3.0))
+	for a, (title, times) in zip(ax, parts):
+		i0, i1 = int(times[0] / dt) - 50, int(times[-1] / dt) + 50
+		a.plot(x[i0:i1], h[i0:i1], color='C1', lw=1)
+		for tk in times:
+			i = int(round(tk / dt))
+			draw_vehicle(a, x[i], log['z'][i], theta[i])
+			a.text(x[i], h[i] - 3.0, f'{tk:g} с', ha='center', fontsize=8, color='gray')
+		a.set_aspect('equal')
+		a.set_ylim(16, 25)
+		a.set_xlabel('x, м')
+		a.set_ylabel('h, м')
+		a.set_title(title)
+		a.grid(alpha=0.3)
+	fig.suptitle('Апарат збільшено в 2.5 раза, зелена стрілка — напрямок тяги', fontsize=10, color='gray')
+	fig.tight_layout()
+	return fig
+
+
+def main():
+	show = '--no-show' not in sys.argv
+	os.makedirs(FIG_DIR, exist_ok=True)
+	ts = Tailsitter2D()
+
+	figs = {'07_coefficients': plot_coefficients(ts), '07_trim': plot_trim(ts)}
+
+	with_model = simulate(aero_comp=True)
+	without_model = simulate(aero_comp=False)
+	figs['07_transition'] = plot_transition([
+		('з моделлю аеродинаміки', with_model, '-'),
+		('регулятор квадрокоптера', without_model, '--'),
+	])
+	figs['07_trajectory'] = plot_trajectory(with_model)
+
+	for name, fig in figs.items():
+		path = os.path.join(FIG_DIR, name + '.png')
+		fig.savefig(path, dpi=130, bbox_inches='tight')
+		print('saved', path)
+
+	# a few numbers quoted in the chapter
+	speeds = np.arange(0, 20.5, 0.5)
+	table = trim_curve(ts, speeds)  # sweep: each trim starts from the previous one
+	for V in [0, 3, 5, 7, 9, 12, 15, 20]:
+		th, T, alpha = table[np.argmin(np.abs(speeds - V))]
+		print(f'trim V={V:4.1f} м/с: θ={np.degrees(th):6.1f}°, T={T:5.2f} Н ({T / 9.81:4.2f} mg), α={np.degrees(alpha):5.1f}°')
+	for name, log in [('з моделлю', with_model), ('без моделі', without_model)]:
+		k = log['t'] < 20
+		print(f'{name}: ẋ(t=19.9)={log["x_dot"][k][-1]:5.2f} м/с, h від {-log["z"][k].max():.1f} до {-log["z"][k].min():.1f} м, '
+			  f'T(t=19.9)={log["T"][k][-1]:.2f} Н')
+	if show:
+		plt.show()
+
+
+if __name__ == '__main__':
+	main()

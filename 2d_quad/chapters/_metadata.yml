@@ -1,0 +1,7 @@
+format:
+  html:
+    include-before-body: _chapter-nav.html
+    include-after-body: _chapter-ink.html
+    css:
+      - chapter-nav.css
+      - chapter-ink.css

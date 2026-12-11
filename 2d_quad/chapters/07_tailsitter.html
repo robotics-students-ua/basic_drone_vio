@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="uk" xml:lang="uk"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Розділ 7 — Tailsitter: квадрокоптер з крилом</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="07_tailsitter_files/libs/clipboard/clipboard.min.js"></script>
+<script src="07_tailsitter_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="07_tailsitter_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="07_tailsitter_files/libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="07_tailsitter_files/libs/quarto-html/popper.min.js"></script>
+<script src="07_tailsitter_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="07_tailsitter_files/libs/quarto-html/anchor.min.js"></script>
+<link href="07_tailsitter_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="07_tailsitter_files/libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="07_tailsitter_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="07_tailsitter_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="07_tailsitter_files/libs/bootstrap/bootstrap-4529b50e9ec13df04abaec3a65f25231.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="07_tailsitter_files/libs/quarto-diagram/mermaid.min.js"></script>
+<script src="07_tailsitter_files/libs/quarto-diagram/mermaid-init.js"></script>
+<link href="07_tailsitter_files/libs/quarto-diagram/mermaid.css" rel="stylesheet">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="chapter-nav.css">
+<link rel="stylesheet" href="chapter-ink.css">
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#мета" id="toc-мета" class="nav-link active" data-scroll-target="#мета"><span class="header-section-number">1</span> Мета</a></li>
+  <li><a href="#апарат" id="toc-апарат" class="nav-link" data-scroll-target="#апарат"><span class="header-section-number">2</span> Апарат</a></li>
+  <li><a href="#кут-атаки" id="toc-кут-атаки" class="nav-link" data-scroll-target="#кут-атаки"><span class="header-section-number">3</span> Кут атаки</a></li>
+  <li><a href="#аеродинамічні-сили" id="toc-аеродинамічні-сили" class="nav-link" data-scroll-target="#аеродинамічні-сили"><span class="header-section-number">4</span> Аеродинамічні сили</a>
+  <ul class="collapse">
+  <li><a href="#підйомна-сила-та-опір" id="toc-підйомна-сила-та-опір" class="nav-link" data-scroll-target="#підйомна-сила-та-опір"><span class="header-section-number">4.1</span> Підйомна сила та опір</a></li>
+  <li><a href="#коефіцієнти-на-всьому-колі-кутів" id="toc-коефіцієнти-на-всьому-колі-кутів" class="nav-link" data-scroll-target="#коефіцієнти-на-всьому-колі-кутів"><span class="header-section-number">4.2</span> Коефіцієнти на всьому колі кутів</a></li>
+  <li><a href="#аеродинамічний-момент" id="toc-аеродинамічний-момент" class="nav-link" data-scroll-target="#аеродинамічний-момент"><span class="header-section-number">4.3</span> Аеродинамічний момент</a></li>
+  </ul></li>
+  <li><a href="#рівняння-руху" id="toc-рівняння-руху" class="nav-link" data-scroll-target="#рівняння-руху"><span class="header-section-number">5</span> Рівняння руху</a></li>
+  <li><a href="#балансування" id="toc-балансування" class="nav-link" data-scroll-target="#балансування"><span class="header-section-number">6</span> Балансування</a>
+  <ul class="collapse">
+  <li><a href="#усталений-горизонтальний-політ" id="toc-усталений-горизонтальний-політ" class="nav-link" data-scroll-target="#усталений-горизонтальний-політ"><span class="header-section-number">6.1</span> Усталений горизонтальний політ</a></li>
+  <li><a href="#керування-міняється-місцями" id="toc-керування-міняється-місцями" class="nav-link" data-scroll-target="#керування-міняється-місцями"><span class="header-section-number">6.2</span> Керування міняється місцями</a></li>
+  </ul></li>
+  <li><a href="#керування-з-урахуванням-аеродинаміки" id="toc-керування-з-урахуванням-аеродинаміки" class="nav-link" data-scroll-target="#керування-з-урахуванням-аеродинаміки"><span class="header-section-number">7</span> Керування з урахуванням аеродинаміки</a>
+  <ul class="collapse">
+  <li><a href="#що-піде-не-так-з-регулятором-квадрокоптера" id="toc-що-піде-не-так-з-регулятором-квадрокоптера" class="nav-link" data-scroll-target="#що-піде-не-так-з-регулятором-квадрокоптера"><span class="header-section-number">7.1</span> Що піде не так з регулятором квадрокоптера</a></li>
+  <li><a href="#обернення-повної-моделі-сил" id="toc-обернення-повної-моделі-сил" class="nav-link" data-scroll-target="#обернення-повної-моделі-сил"><span class="header-section-number">7.2</span> Обернення повної моделі сил</a></li>
+  <li><a href="#компенсація-аеродинамічного-моменту" id="toc-компенсація-аеродинамічного-моменту" class="nav-link" data-scroll-target="#компенсація-аеродинамічного-моменту"><span class="header-section-number">7.3</span> Компенсація аеродинамічного моменту</a></li>
+  <li><a href="#каскад" id="toc-каскад" class="nav-link" data-scroll-target="#каскад"><span class="header-section-number">7.4</span> Каскад</a></li>
+  </ul></li>
+  <li><a href="#sec-sim" id="toc-sec-sim" class="nav-link" data-scroll-target="#sec-sim"><span class="header-section-number">8</span> Симуляція переходу</a></li>
+  <li><a href="#у-веб-симуляторі" id="toc-у-веб-симуляторі" class="nav-link" data-scroll-target="#у-веб-симуляторі"><span class="header-section-number">9</span> У веб-симуляторі</a></li>
+  <li><a href="#що-ми-спростили" id="toc-що-ми-спростили" class="nav-link" data-scroll-target="#що-ми-спростили"><span class="header-section-number">10</span> Що ми спростили</a></li>
+  <li><a href="#підсумок" id="toc-підсумок" class="nav-link" data-scroll-target="#підсумок"><span class="header-section-number">11</span> Підсумок</a></li>
+  <li><a href="#вправи" id="toc-вправи" class="nav-link" data-scroll-target="#вправи"><span class="header-section-number">12</span> Вправи</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+<nav class="chapter-nav" aria-label="Розділи курсу">
+  <ul>
+    <li><a href="00_introduction.html">0. Вступ</a></li>
+    <li><a href="00_prerequisites.html">Математичні основи</a></li>
+    <li><a href="01_planar_quad_dynamics.html">1. Динаміка</a></li>
+    <li><a href="02_planar_quad_control.html">2. Керування</a></li>
+    <li><a href="03_state_estimation.html">3. Датчики</a></li>
+    <li><a href="04_kalman_filter.html">4. Фільтр Калмана</a></li>
+    <li><a href="05_ekf.html">5. EKF</a></li>
+    <li><a href="06_camera_pose.html">6. Камера</a></li>
+    <li><a href="07_tailsitter.html">7. Tailsitter</a></li>
+  </ul>
+</nav>
+<script>
+  for (const link of document.querySelectorAll('.chapter-nav a')) {
+    if (link.pathname === window.location.pathname) {
+      link.setAttribute('aria-current', 'page');
+      break;
+    }
+  }
+</script>
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Розділ 7 — Tailsitter: квадрокоптер з крилом</h1>
+<p class="subtitle lead">Аеродинамічні сили, балансування та перехід у горизонтальний політ</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="мета" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Мета</h1>
+<p><strong>Tailsitter</strong> («сидить на хвості») злітає і сідає вертикально, як мультиротор, а летить на крилі, як літак. Окремих двигунів для зависання і для горизонтального польоту в нього немає: ті самі ротори штовхають апарат угору під час зависання і вперед у польоті. Для переходу між режимами <strong>весь апарат повертається приблизно на <span class="math inline">\(90^\circ\)</span></strong>.</p>
+<p>Досі ми вважали, що на квадрокоптер діють лише тяга роторів і гравітація. Для tailsitter це вже не так: на швидкості 15 м/с крило може створити силу, що втричі перевищує вагу. У цьому розділі ми:</p>
+<ol type="1">
+<li>додамо до моделі з <a href="01_planar_quad_dynamics.html">розділу 1</a> аеродинамічні сили та момент;</li>
+<li>знайдемо режими усталеного польоту на будь-якій швидкості, від зависання до крейсерського;</li>
+<li>побачимо, що в горизонтальному польоті керування «міняється місцями»: кут тангажу керує висотою, а тяга — швидкістю;</li>
+<li>змінимо одну ланку каскаду з <a href="02_planar_quad_control.html">розділу 2</a>, щоб регулятор знав про крило;</li>
+<li>змоделюємо перехід «зависання → горизонтальний політ → зависання».</li>
+</ol>
+<p>Код: <a href="../tailsitter_2d.py"><code>tailsitter_2d.py</code></a> (модель і регулятор, клас <code>Tailsitter2D</code> успадковує <code>Quad2D</code>) та <a href="../4.tailsitter_transition.py"><code>4.tailsitter_transition.py</code></a> (балансування, симуляція переходу і всі графіки розділу). У веб-симуляторі апарат перемикається кнопкою «Tailsitter» або клавішею <kbd>V</kbd>. Позначення як у <a href="01_planar_quad_dynamics.html">розділі 1</a>: <span class="math inline">\(x\)</span> праворуч, <span class="math inline">\(z\)</span> вниз, <span class="math inline">\(h = -z\)</span>, <span class="math inline">\(\theta &gt; 0\)</span> — ніс угору.</p>
+</section>
+<section id="апарат" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Апарат</h1>
+<p>Візьмемо квадрокоптер з розділу 1 і прикріпимо до кожного ротора крило так, щоб <strong>хорда крила була паралельна осі тяги</strong>. Вийде біплан: два крила, на передній кромці кожного — ротор.</p>
+<figure style="margin: 1.5em 0; text-align: center;" class="figure">
+<svg viewbox="0 0 680 300" style="max-width: 680px; width: 100%; height: auto;" role="img" aria-label="Tailsitter у зависанні (крила вертикальні, тяга вгору) і в горизонтальному польоті (апарат повернутий майже на 90 градусів, тяга вперед, крило дає підйомну силу)">
+  <defs>
+    <marker id="ts-ah-g" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="7" markerheight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e9a52"></path></marker>
+    <marker id="ts-ah-t" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="7" markerheight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#138a8a"></path></marker>
+    <marker id="ts-ah-o" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="7" markerheight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2570c"></path></marker>
+    <marker id="ts-ah-k" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="7" markerheight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"></path></marker>
+    <!-- body frame drawing, 100 px per metre: x_B right, z_B down -->
+    <g id="ts-body">
+      <path d="M50,-7 C56,-3 55,10 50,33 C45,10 44,-3 50,-7 Z" fill="#b9c3cf" stroke="#27303b" stroke-width="1.5"></path>
+      <path d="M-50,-7 C-44,-3 -45,10 -50,33 C-55,10 -56,-3 -50,-7 Z" fill="#b9c3cf" stroke="#27303b" stroke-width="1.5"></path>
+      <line x1="-50" y1="0" x2="50" y2="0" stroke="#27303b" stroke-width="5" stroke-linecap="round"></line>
+      <line x1="50" y1="-7" x2="50" y2="-12" stroke="#27303b" stroke-width="3"></line>
+      <line x1="-50" y1="-7" x2="-50" y2="-12" stroke="#27303b" stroke-width="3"></line>
+      <line x1="32" y1="-12" x2="68" y2="-12" stroke="#27303b" stroke-width="3" stroke-linecap="round"></line>
+      <line x1="-68" y1="-12" x2="-32" y2="-12" stroke="#27303b" stroke-width="3" stroke-linecap="round"></line>
+      <circle cx="50" cy="0" r="4.5" fill="#d63b2f"></circle>
+    </g>
+  </defs>
+
+  <!-- ===== hover ===== -->
+  <text x="170" y="28" font-size="14" text-anchor="middle" fill="#27303b">зависання, θ = 0</text>
+  <g transform="translate(170,165)">
+    <line x1="50" y1="-14" x2="50" y2="-70" stroke="#2e9a52" stroke-width="3" marker-end="url(#ts-ah-g)"></line>
+    <line x1="-50" y1="-14" x2="-50" y2="-70" stroke="#2e9a52" stroke-width="3" marker-end="url(#ts-ah-g)"></line>
+    <text x="58" y="-60" font-size="13" fill="#2e9a52">u₁</text>
+    <text x="-74" y="-60" font-size="13" fill="#2e9a52">u₂</text>
+    <use href="#ts-body"></use>
+    <line x1="0" y1="0" x2="0" y2="80" stroke="#555" stroke-width="1.5" marker-end="url(#ts-ah-k)"></line>
+    <text x="6" y="80" font-size="13" fill="#555">mg</text>
+    <text x="72" y="-2" font-size="13" fill="#d63b2f">x<tspan baseline-shift="sub" font-size="10">B</tspan> →</text>
+    <text x="-100" y="36" font-size="12" fill="#555">хорда ∥ z<tspan baseline-shift="sub" font-size="9">B</tspan></text>
+    <text x="58" y="36" font-size="12" fill="#555">задня кромка</text>
+    <text x="58" y="-24" font-size="12" fill="#555">передня кромка</text>
+  </g>
+  <text x="170" y="290" font-size="12" text-anchor="middle" fill="#666">крило стоїть вертикально, тяга тримає вагу</text>
+
+  <!-- ===== cruise, theta = -75 deg (drawn with alpha = 15 deg for visibility) ===== -->
+  <text x="490" y="28" font-size="14" text-anchor="middle" fill="#27303b">горизонтальний політ, θ ≈ −80°</text>
+  <g transform="translate(470,160)">
+    <!-- velocity and chord direction -->
+    <line x1="0" y1="0" x2="120" y2="0" stroke="#555" stroke-width="1" stroke-dasharray="5 4"></line>
+    <line x1="0" y1="0" x2="115.9" y2="-31.1" stroke="#2f6fdb" stroke-width="1" stroke-dasharray="5 4"></line>
+    <text x="124" y="5" font-size="13" fill="#555">V</text>
+    <text x="118" y="-34" font-size="12" fill="#2f6fdb">−z<tspan baseline-shift="sub" font-size="9">B</tspan> (хорда)</text>
+    <path d="M90,0 A90,90 0 0 0 86.9,-23.3" fill="none" stroke="#2f6fdb" stroke-width="1.5"></path>
+    <text x="96" y="-10" font-size="14" fill="#2f6fdb">α</text>
+    <g transform="rotate(75)">
+      <line x1="50" y1="-14" x2="50" y2="-38" stroke="#2e9a52" stroke-width="2" marker-end="url(#ts-ah-g)"></line>
+      <line x1="-50" y1="-14" x2="-50" y2="-38" stroke="#2e9a52" stroke-width="2" marker-end="url(#ts-ah-g)"></line>
+      <use href="#ts-body"></use>
+    </g>
+    <line x1="0" y1="0" x2="0" y2="-95" stroke="#138a8a" stroke-width="3" marker-end="url(#ts-ah-t)"></line>
+    <text x="6" y="-88" font-size="14" fill="#138a8a">L</text>
+    <line x1="0" y1="0" x2="-45" y2="0" stroke="#c2570c" stroke-width="3" marker-end="url(#ts-ah-o)"></line>
+    <text x="-62" y="-6" font-size="14" fill="#c2570c">D</text>
+    <line x1="0" y1="0" x2="0" y2="95" stroke="#555" stroke-width="1.5" marker-end="url(#ts-ah-k)"></line>
+    <text x="6" y="98" font-size="13" fill="#555">mg</text>
+    <text x="34" y="66" font-size="12" fill="#555">u₁ (передній ротор)</text>
+  </g>
+  <text x="490" y="290" font-size="12" text-anchor="middle" fill="#666">вагу тримає крило, тяга лише долає опір</text>
+</svg>
+<figcaption style="font-size: 0.9em; color: #666;">Плоский tailsitter-біплан. Ліворуч — зависання: хорда крил вертикальна,
+апарат не відрізняється від квадрокоптера. Праворуч — горизонтальний політ: апарат опустив ніс майже на 90°,
+тяга (зелена) спрямована вперед, підйомна сила L тримає вагу, опір D — проти швидкості. Кут атаки α
+для наочності збільшено.</figcaption>
+</figure>
+<p>Зв’язана система та кут <span class="math inline">\(\theta\)</span> — ті самі, що в розділі 1:</p>
+<ul>
+<li><span class="math inline">\(\theta = 0\)</span> — <strong>зависання</strong>: тяга вгору, крила вертикальні;</li>
+<li><span class="math inline">\(\theta \approx -90^\circ\)</span> — <strong>горизонтальний політ</strong> у бік <span class="math inline">\(+x\)</span>: тяга спрямована вперед. (Політ у бік <span class="math inline">\(-x\)</span> — <span class="math inline">\(\theta \approx +90^\circ\)</span>.)</li>
+<li>хорда крила лежить уздовж <span class="math inline">\(z_B\)</span>; <strong>передня кромка</strong> дивиться в бік <span class="math inline">\(-z_B\)</span>, тобто туди ж, куди тяга.</li>
+</ul>
+<p>Параметри (ротори, маса й інерція — як у квадрокоптера):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 25%">
+<col style="width: 43%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Позначення</th>
+<th>Значення</th>
+<th>Величина в коді</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(m\)</span>, <span class="math inline">\(I_{yy}\)</span>, <span class="math inline">\(r\)</span></td>
+<td>маса, момент інерції, плече роторів</td>
+<td>1 кг, 0.1 кг·м², 0.5 м</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\rho\)</span></td>
+<td>густина повітря</td>
+<td>1.225 кг/м³</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(S\)</span></td>
+<td>площа крил (обох разом)</td>
+<td>0.25 м²</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(C_{L\alpha}\)</span></td>
+<td>нахил кривої підйомної сили</td>
+<td>4.0 рад⁻¹</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(C_{D0}\)</span></td>
+<td>опір при нульовій підйомній силі</td>
+<td>0.05</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\alpha_s\)</span></td>
+<td>кут зриву потоку</td>
+<td>15°</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(z_{ac}\)</span></td>
+<td>аеродинамічний фокус позаду ЦМ (уздовж <span class="math inline">\(+z_B\)</span>)</td>
+<td>0.03 м</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="кут-атаки" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Кут атаки</h1>
+<p>Крило «бачить» не швидкість у світовій системі, а потік повітря відносно себе. Без вітру повітряна швидкість дорівнює <span class="math inline">\(\mathbf{v} = [\dot x,\,
+\dot z]^\top\)</span>; переведемо її в зв’язану систему:</p>
+<p><span class="math display">\[
+\mathbf{v}_B = R(\theta)^\top \mathbf{v}
+= \begin{bmatrix} \dot x\cos\theta - \dot z\sin\theta \\ \dot x\sin\theta + \dot z\cos\theta \end{bmatrix},
+\qquad V = |\mathbf{v}| .
+\]</span></p>
+<p><strong>Кут атаки</strong> <span class="math inline">\(\alpha\)</span> — кут між хордою (напрямком <span class="math inline">\(-z_B\)</span>) і швидкістю:</p>
+<p><span class="math display">\[
+\boxed{\alpha = \operatorname{atan2}\left(v_{B,x},\; -v_{B,z}\right)}
+\]</span></p>
+<p>Перевіримо на двох випадках:</p>
+<ul>
+<li><strong>Зависання, рух убік</strong> (<span class="math inline">\(\theta = 0\)</span>, <span class="math inline">\(\mathbf{v} = [V, 0]\)</span>): <span class="math inline">\(\mathbf{v}_B = [V, 0]\)</span>, <span class="math inline">\(\alpha = 90^\circ\)</span>. Крило стоїть боком до потоку, як щит.</li>
+<li><strong>Горизонтальний політ</strong> (<span class="math inline">\(\mathbf{v} = [V, 0]\)</span>, <span class="math inline">\(\theta = -90^\circ + \delta\)</span>): <span class="math inline">\(\alpha = \delta\)</span>. Ніс трохи вище за напрямок руху — додатний кут атаки.</li>
+</ul>
+<p>У загальному випадку, якщо апарат набирає висоту під кутом <span class="math inline">\(\gamma\)</span> до горизонту (<span class="math inline">\(\gamma &gt; 0\)</span> — угору),</p>
+<p><span class="math display">\[
+\alpha = \theta + 90^\circ - \gamma .
+\]</span></p>
+<p>Звідси інтуїція, яка знадобиться далі: <strong>у горизонтальному польоті поворот на <span class="math inline">\(\delta\theta\)</span> змінює кут атаки на ту саму величину</strong>.</p>
+</section>
+<section id="аеродинамічні-сили" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Аеродинамічні сили</h1>
+<section id="підйомна-сила-та-опір" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="підйомна-сила-та-опір"><span class="header-section-number">4.1</span> Підйомна сила та опір</h2>
+<p>Обидві сили пропорційні <strong>швидкісному напору</strong> <span class="math inline">\(q = \tfrac12 \rho V^2\)</span>:</p>
+<p><span class="math display">\[
+L = q\,S\,C_L(\alpha),
+\qquad
+D = q\,S\,C_D(\alpha) .
+\]</span></p>
+<p>Опір <span class="math inline">\(D\)</span> спрямований <strong>проти швидкості</strong>, підйомна сила <span class="math inline">\(L\)</span> — <strong>перпендикулярно</strong> до неї. Якщо <span class="math inline">\(\hat{\mathbf e} = \mathbf v / V\)</span>, то у світовій системі</p>
+<p><span class="math display">\[
+\mathbf F_a = -D\,\hat{\mathbf e} + L \begin{bmatrix} \hat e_z \\ -\hat e_x \end{bmatrix}.
+\]</span></p>
+<p>Для польоту вправо (<span class="math inline">\(\hat{\mathbf e} = [1, 0]\)</span>) підйомна сила <span class="math inline">\(L\,[0, -1]^\top\)</span> спрямована вгору (<span class="math inline">\(-z\)</span>). ✔</p>
+<p>Масштаб: на 15 м/с <span class="math inline">\(q S = 34\)</span> Н — у 3.5 раза більше за вагу. Отже, крило нехтувати не можна.</p>
+</section>
+<section id="коефіцієнти-на-всьому-колі-кутів" class="level2" data-number="4.2">
+<h2 data-number="4.2" class="anchored" data-anchor-id="коефіцієнти-на-всьому-колі-кутів"><span class="header-section-number">4.2</span> Коефіцієнти на всьому колі кутів</h2>
+<p>Звичайний літак летить з <span class="math inline">\(|\alpha| &lt; 10^\circ\)</span>, і йому досить лінійної моделі <span class="math inline">\(C_L = C_{L\alpha}\alpha\)</span>. Tailsitter під час переходу проходить <strong>усі кути атаки від <span class="math inline">\(90^\circ\)</span> до кількох градусів</strong>, тож потрібна модель на всьому колі. Візьмемо найпростішу:</p>
+<ul>
+<li>до зриву — лінійна підйомна сила <span class="math inline">\(C_{L\alpha}\alpha\)</span>;</li>
+<li>після зриву — <strong>плоска пластина</strong>: потік відірвався, і на крило діє лише тиск, перпендикулярний до площини. Нормальна сила <span class="math inline">\(C_N = 2\sin\alpha\)</span> дає <span class="math inline">\(C_L = C_N \cos\alpha = \sin 2\alpha\)</span> і <span class="math inline">\(C_D = C_N\sin\alpha = 2\sin^2\alpha\)</span>.</li>
+</ul>
+<p>Плавно перемикаємо між ними функцією <span class="math inline">\(\sigma(\alpha)\)</span>, що переходить від 0 до 1 біля кута зриву:</p>
+<p><span class="math display">\[
+\sigma = \frac{1}{1 + e^{-M(|\alpha| - \alpha_s)}},
+\qquad
+C_L = (1-\sigma)\,C_{L\alpha}\,\alpha + \sigma\,\sin 2\alpha,
+\qquad
+C_D = C_{D0} + 2\sin^2\alpha ,
+\]</span></p>
+<p>де <span class="math inline">\(M = 20\)</span> задає різкість зриву.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/07_coefficients.png" class="img-fluid figure-img"></p>
+<figcaption>Коефіцієнти підйомної сили та опору. Ліворуч — весь діапазон: максимум опору при <span class="math inline">\(\alpha = \pm 90^\circ\)</span> (крило боком до потоку), підйомна сила змінює знак кожні <span class="math inline">\(90^\circ\)</span>. Праворуч — біля нуля: після <span class="math inline">\(15^\circ\)</span> підйомна сила перестає рости — це зрив.</figcaption>
+</figure>
+</div>
+</section>
+<section id="аеродинамічний-момент" class="level2" data-number="4.3">
+<h2 data-number="4.3" class="anchored" data-anchor-id="аеродинамічний-момент"><span class="header-section-number">4.3</span> Аеродинамічний момент</h2>
+<p>Сили <span class="math inline">\(L\)</span> і <span class="math inline">\(D\)</span> прикладені не до центру мас, а до <strong>аеродинамічного фокуса</strong> — точки на хорді, приблизно на чверті її довжини від передньої кромки. Нехай фокус лежить на відстані <span class="math inline">\(z_{ac}\)</span> позаду ЦМ, у точці <span class="math inline">\([0,\; z_{ac}]^\top\)</span> зв’язаної системи. Момент рахуємо так само, як для роторів у розділі 1 (<span class="math inline">\(M_y = p_z F_x - p_x F_z\)</span>):</p>
+<p><span class="math display">\[
+M_a = z_{ac}\,F_{a,x}^B ,
+\]</span></p>
+<p>де <span class="math inline">\(F_{a,x}^B\)</span> — складова аеродинамічної сили впоперек хорди.</p>
+<p>Знак <span class="math inline">\(z_{ac}\)</span> визначає <strong>статичну стійкість</strong>. Якщо фокус позаду ЦМ (<span class="math inline">\(z_{ac} &gt; 0\)</span>), апарат поводиться як флюгер: у польоті збільшення кута атаки дає більшу підйомну силу, а вона, прикладена позаду, опускає ніс назад. Якщо фокус попереду — будь-яке відхилення росте. У нас <span class="math inline">\(z_{ac} = 3\)</span> см: апарат стійкий, але момент не нульовий — у крейсерському польоті <span class="math inline">\(M_a \approx -0.3\)</span> Н·м, і ротори мусять постійно його врівноважувати.</p>
+</section>
+</section>
+<section id="рівняння-руху" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Рівняння руху</h1>
+<p>До рівнянь розділу 1 додаються лише аеродинамічні сила і момент:</p>
+<p><span class="math display">\[
+\boxed{
+\begin{aligned}
+m\,\ddot{x} &amp;= -T\sin\theta + F_{a,x}(\theta, \mathbf v) \\[2pt]
+m\,\ddot{z} &amp;= m g - T\cos\theta + F_{a,z}(\theta, \mathbf v) \\[2pt]
+I_{yy}\,\ddot{\theta} &amp;= M_y + M_a(\theta, \mathbf v)
+\end{aligned}
+}
+\]</span></p>
+<p>Входи ті самі — сумарна тяга <span class="math inline">\(T = u_1 + u_2\)</span> і момент роторів <span class="math inline">\(M_y = r(u_1 - u_2)\)</span>. Нове те, що сили тепер залежать <strong>від кута і від швидкості</strong> одночасно. При <span class="math inline">\(\mathbf v = 0\)</span> рівняння збігаються з квадрокоптерними — у зависанні tailsitter і є квадрокоптером.</p>
+<p>У коді вся різниця в моделі — один метод <code>aero_wrench()</code>, результат якого (<span class="math inline">\(\mathbf F_a\)</span>, <span class="math inline">\(M_a\)</span>) <code>Quad2D.step()</code> додає до сил; у квадрокоптера він повертає нулі.</p>
+</section>
+<section id="балансування" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Балансування</h1>
+<section id="усталений-горизонтальний-політ" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="усталений-горизонтальний-політ"><span class="header-section-number">6.1</span> Усталений горизонтальний політ</h2>
+<p>Що треба, щоб летіти горизонтально зі сталою швидкістю <span class="math inline">\(V\)</span>? Прискорення нульові, <span class="math inline">\(\dot\theta = 0\)</span>:</p>
+<p><span class="math display">\[
+\begin{aligned}
+0 &amp;= -T\sin\theta + F_{a,x}(\theta, V) \\
+0 &amp;= mg - T\cos\theta + F_{a,z}(\theta, V)
+\end{aligned}
+\]</span></p>
+<p>Два рівняння, дві невідомі (<span class="math inline">\(\theta\)</span>, <span class="math inline">\(T\)</span>). Для квадрокоптера розв’язок тривіальний: <span class="math inline">\(\theta = 0\)</span>, <span class="math inline">\(T = mg\)</span> при будь-якій <span class="math inline">\(V\)</span> (у нашій моделі він не має опору). Для tailsitter аеродинамічна сила нелінійно залежить від <span class="math inline">\(\theta\)</span>, і рівняння розв’язуємо чисельно — тим самим методом, що й регулятор нижче. Функція <code>trim()</code> у <a href="../tailsitter_2d.py"><code>tailsitter_2d.py</code></a> робить саме це.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/07_trim.png" class="img-fluid figure-img"></p>
+<figcaption>Балансувальні значення кута, тяги і кута атаки для горизонтального польоту на швидкості <span class="math inline">\(V\)</span>. Затінено зону, де крило перебуває в зриві.</figcaption>
+</figure>
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: right;"><span class="math inline">\(V\)</span>, м/с</th>
+<th style="text-align: right;"><span class="math inline">\(\theta\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(T\)</span>, Н</th>
+<th style="text-align: right;"><span class="math inline">\(T/mg\)</span></th>
+<th style="text-align: right;"><span class="math inline">\(\alpha\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">0</td>
+<td style="text-align: right;"><span class="math inline">\(0^\circ\)</span></td>
+<td style="text-align: right;">9.81</td>
+<td style="text-align: right;">1.00</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;"><span class="math inline">\(-16^\circ\)</span></td>
+<td style="text-align: right;">9.45</td>
+<td style="text-align: right;">0.96</td>
+<td style="text-align: right;"><span class="math inline">\(74^\circ\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: right;"><span class="math inline">\(-39^\circ\)</span></td>
+<td style="text-align: right;">7.78</td>
+<td style="text-align: right;">0.79</td>
+<td style="text-align: right;"><span class="math inline">\(51^\circ\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">7</td>
+<td style="text-align: right;"><span class="math inline">\(-58^\circ\)</span></td>
+<td style="text-align: right;">5.57</td>
+<td style="text-align: right;">0.57</td>
+<td style="text-align: right;"><span class="math inline">\(33^\circ\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td style="text-align: right;"><span class="math inline">\(-77^\circ\)</span></td>
+<td style="text-align: right;">1.96</td>
+<td style="text-align: right;">0.20</td>
+<td style="text-align: right;"><span class="math inline">\(13^\circ\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td style="text-align: right;"><span class="math inline">\(-84^\circ\)</span></td>
+<td style="text-align: right;">1.66</td>
+<td style="text-align: right;">0.17</td>
+<td style="text-align: right;"><span class="math inline">\(6^\circ\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">15</td>
+<td style="text-align: right;"><span class="math inline">\(-86^\circ\)</span></td>
+<td style="text-align: right;">2.07</td>
+<td style="text-align: right;">0.21</td>
+<td style="text-align: right;"><span class="math inline">\(4^\circ\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">20</td>
+<td style="text-align: right;"><span class="math inline">\(-88^\circ\)</span></td>
+<td style="text-align: right;">3.26</td>
+<td style="text-align: right;">0.33</td>
+<td style="text-align: right;"><span class="math inline">\(2^\circ\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Видно три зони:</p>
+<ul>
+<li><strong>Майже зависання</strong> (<span class="math inline">\(V \lesssim 3\)</span> м/с). Кут малий, тяга майже <span class="math inline">\(mg\)</span>. Крило стоїть боком до потоку (<span class="math inline">\(\alpha \approx 70\)</span>–<span class="math inline">\(90^\circ\)</span>) і працює як повітряне гальмо.</li>
+<li><strong>Перехідна зона</strong> (<span class="math inline">\(3\)</span>–<span class="math inline">\(9\)</span> м/с). Крило в зриві, але вже частково тримає вагу; апарат нахиляється все сильніше, тяга падає.</li>
+<li><strong>Крейсерський політ</strong> (<span class="math inline">\(V \gtrsim 9\)</span> м/с). Потік обтікає крило безвідривно, вагу тримає підйомна сила, а тяга лише долає опір: в <strong>5–6 разів менша</strong> за вагу. Найменша тяга — 1.60 Н на швидкості 10.7 м/с. Далі вона знову росте, бо опір <span class="math inline">\(\propto V^2\)</span>.</li>
+</ul>
+<p>Саме тому tailsitter літає далі за квадрокоптер: у крейсерському режимі ротори працюють на п’ятій частині навантаження.</p>
+<p>Біля 9 м/с крива різко ламається: тут крило виходить із зриву, і невелика зміна кута дає великий приріст підйомної сили. Цю зону краще проходити швидко.</p>
+</section>
+<section id="керування-міняється-місцями" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="керування-міняється-місцями"><span class="header-section-number">6.2</span> Керування міняється місцями</h2>
+<p>Розглянемо малі відхилення від крейсерського польоту (<span class="math inline">\(\theta \approx
+-90^\circ\)</span>, <span class="math inline">\(\alpha\)</span> малий). Тяга спрямована майже горизонтально, а підйомна сила <span class="math inline">\(L \approx q S C_{L\alpha} \alpha\)</span> — вертикально. З <span class="math inline">\(\alpha = \theta + 90^\circ - \gamma\)</span> і <span class="math inline">\(\gamma \approx -\dot z / V\)</span>:</p>
+<p><span class="math display">\[
+\begin{aligned}
+\delta\ddot{x} &amp;\approx \frac{\delta T - \delta D}{m} \\[2pt]
+\delta\ddot{z} &amp;\approx -\frac{q S C_{L\alpha}}{m}\,\delta\theta
+\;-\; \frac{q S C_{L\alpha}}{m V}\,\delta\dot z
+\end{aligned}
+\]</span></p>
+<p>Порівняйте з квадрокоптером у зависанні (розділ 1):</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Зависання (квадрокоптер)</th>
+<th>Крейсерський політ (tailsitter)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Нахил <span class="math inline">\(\delta\theta\)</span> керує</td>
+<td>горизонтальним рухом: <span class="math inline">\(\delta\ddot x = -g\,\delta\theta\)</span></td>
+<td><strong>висотою</strong>: <span class="math inline">\(\delta\ddot z = -\tfrac{qSC_{L\alpha}}{m}\,\delta\theta\)</span></td>
+</tr>
+<tr class="even">
+<td>Тяга <span class="math inline">\(\delta T\)</span> керує</td>
+<td>висотою</td>
+<td><strong>швидкістю</strong></td>
+</tr>
+<tr class="odd">
+<td>Чутливість до кута</td>
+<td><span class="math inline">\(g = 9.8\)</span> м/с² на рад</td>
+<td><span class="math inline">\(\tfrac{qSC_{L\alpha}}{m} = 138\)</span> м/с² на рад (на 15 м/с)</td>
+</tr>
+<tr class="even">
+<td>Демпфування по вертикалі</td>
+<td>немає</td>
+<td><span class="math inline">\(\tfrac{qSC_{L\alpha}}{mV} = 9.2\)</span> с⁻¹</td>
+</tr>
+</tbody>
+</table>
+<p>Як літак: ручка на себе — набір висоти, газ — швидкість. І три наслідки для регулятора:</p>
+<ol type="1">
+<li><strong>Чутливість зросла в 14 разів.</strong> Похибка кута в <span class="math inline">\(1^\circ\)</span> у зависанні дає <span class="math inline">\(0.17\)</span> м/с² горизонтального прискорення, а в крейсерському польоті — <span class="math inline">\(2.4\)</span> м/с² вертикального. Контур кута з розділу 2 (<span class="math inline">\(\omega_n = 2\)</span> рад/с) для цього надто повільний: висота коливається на кілька метрів. Тому для tailsitter ми втричі підсилили обидва внутрішні контури: <span class="math inline">\(K_\omega = 0.6\)</span>, <span class="math inline">\(K_\theta = 6\)</span>, звідки <span class="math inline">\(\omega_n = \sqrt{K_\omega K_\theta / I_{yy}} = 6\)</span> рад/с і, як і раніше, <span class="math inline">\(\zeta = 0.5\)</span>.</li>
+<li><strong>Крило гасить вертикальний рух.</strong> Якщо апарат почав просідати, кут атаки росте (<span class="math inline">\(\dot z / V\)</span>), росте підйомна сила і гальмує падіння за <span class="math inline">\(\approx 0.1\)</span> с. Квадрокоптер такого «амортизатора» не має.</li>
+<li><strong>Тяга вже не тримає вагу.</strong> Регулятор, що рахує <span class="math inline">\(T = m\sqrt{a_x^2 + (g - a_z)^2}\)</span>, як у розділі 2, у крейсерському польоті помиляється в 5 разів.</li>
+</ol>
+</section>
+</section>
+<section id="керування-з-урахуванням-аеродинаміки" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Керування з урахуванням аеродинаміки</h1>
+<section id="що-піде-не-так-з-регулятором-квадрокоптера" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="що-піде-не-так-з-регулятором-квадрокоптера"><span class="header-section-number">7.1</span> Що піде не так з регулятором квадрокоптера</h2>
+<p>Спершу просто поставимо на tailsitter регулятор з розділу 2 (у коді — <code>aero_comp = False</code>) і скомандуємо <span class="math inline">\(\dot x_{sp} = 15\)</span> м/с. Результат — пунктирні лінії на рисунку в пункті <a href="#sec-sim" class="quarto-xref">8</a>: апарат нахиляється на <span class="math inline">\(-26^\circ\)</span> і <strong>застрягає на 4 м/с</strong>, а висота зростає на 12 м.</p>
+<p>Причина — у ланці «прискорення → кут і тяга». Вона вважає, що вся сила від роторів, і для <span class="math inline">\(a_x = 4\)</span> м/с² просить нахил <span class="math inline">\(\operatorname{atan}(4/9.81) \approx 22^\circ\)</span>. Але на такому куті крило стоїть майже боком до потоку (<span class="math inline">\(\alpha \approx 64^\circ\)</span>): опір з’їдає горизонтальну складову тяги, а неврахована підйомна сила підкидає апарат угору. Щоб розігнатися, треба нахилитися <strong>набагато сильніше</strong>, але регулятор цього не знає. Контур швидкості бачить похибку, проте його вихід обмежений (нижче), і апарат так і висить у зоні зриву.</p>
+</section>
+<section id="обернення-повної-моделі-сил" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="обернення-повної-моделі-сил"><span class="header-section-number">7.2</span> Обернення повної моделі сил</h2>
+<p>У розділі 2 ланка «прискорення → кут і тяга» обертала рівняння руху. Зробимо те саме, але з аеродинамікою. Потрібна сумарна сила (без гравітації):</p>
+<p><span class="math display">\[
+\mathbf F = m\left(\mathbf a_{sp} - \begin{bmatrix} 0 \\ g \end{bmatrix}\right).
+\]</span></p>
+<p>Ротори мають дати те, чого не дає крило: <span class="math inline">\(\mathbf f(\theta) = \mathbf F -
+\mathbf F_a(\theta, \mathbf v)\)</span>. Але ротори штовхають <strong>лише вздовж <span class="math inline">\(-z_B\)</span></strong> і лише вперед (<span class="math inline">\(T \geq 0\)</span>). Розкладемо <span class="math inline">\(\mathbf f\)</span> на складові вздовж осі тяги і впоперек:</p>
+<p><span class="math display">\[
+f_\parallel(\theta) = -f_x\sin\theta - f_z\cos\theta ,
+\qquad
+f_\perp(\theta) = f_x\cos\theta - f_z\sin\theta .
+\]</span></p>
+<p>Шукаємо кут, за якого поперечна складова зникає, а поздовжню бере на себе тяга: <span class="math inline">\(f_\perp(\theta) = 0\)</span>, <span class="math inline">\(T = f_\parallel(\theta) \geq 0\)</span>.</p>
+<ul>
+<li><strong>Квадрокоптер</strong> (<span class="math inline">\(\mathbf F_a = 0\)</span>): <span class="math inline">\(f_\perp = 0\)</span> розв’язується явно — <span class="math inline">\(\theta = \operatorname{atan2}(-F_x,\, -F_z)\)</span>, і це рівно формула з розділу 2.</li>
+<li><strong>Tailsitter</strong>: <span class="math inline">\(\mathbf F_a\)</span> складно залежить від <span class="math inline">\(\theta\)</span> (через <span class="math inline">\(\alpha\)</span>), явної формули немає. Розв’язуємо чисельно.</li>
+</ul>
+<p>Розв’язків може бути кілька або жодного (наприклад, коли треба гальмувати швидше, ніж дозволяє опір, а тяга не може бути від’ємною). Тому замість пошуку кореня шукаємо <strong>найближчу досяжну силу</strong> — мінімізуємо похибку</p>
+<p><span class="math display">\[
+e(\theta) = f_\perp^2 + \left(f_\parallel - T\right)^2,
+\qquad T = \max(f_\parallel, 0),
+\]</span></p>
+<p>а з кількох однаково добрих кутів беремо найближчий до поточного:</p>
+<ol type="1">
+<li>перебираємо 72 кути в межах <span class="math inline">\(\theta \pm 180^\circ\)</span> і мінімізуємо <span class="math inline">\(e(\theta) + \lambda(\theta - \theta_{\text{поточний}})^2\)</span>, <span class="math inline">\(\lambda = 2\)</span> Н²/рад²;</li>
+<li>уточнюємо мінімум методом золотого перерізу в околі <span class="math inline">\(\pm 5^\circ\)</span>.</li>
+</ol>
+<p>Це близько сотні обчислень аеродинамічної моделі на крок регулятора — дрібниця для сучасного автопілота. Схожу ідею (обернення моделі сил разом з аеродинамікою) використовують і в справжніх «глобальних» регуляторах tailsitter, наприклад у роботі Ritz і D’Andrea (2017).</p>
+<p>Ще одна деталь: прискорення на вході ланки обмежене величиною <span class="math inline">\(a_{max} = 4\)</span> м/с² (<code>a_max</code>). Без цього контур швидкості на команду «15 м/с» просить 15 м/с², і апарат перекидається занадто різко.</p>
+</section>
+<section id="компенсація-аеродинамічного-моменту" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="компенсація-аеродинамічного-моменту"><span class="header-section-number">7.3</span> Компенсація аеродинамічного моменту</h2>
+<p>Аеродинамічний момент <span class="math inline">\(M_a\)</span> для контуру кутової швидкості — постійне збурення. P-регулятор з розділу 2 залишив би сталу похибку, тому віднімаємо модельний момент наперед (<em>feedforward</em>):</p>
+<p><span class="math display">\[
+M_y = K_\omega\,(\dot\theta_{sp} - \dot\theta) \;-\; M_a(\theta, \mathbf v).
+\]</span></p>
+</section>
+<section id="каскад" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="каскад"><span class="header-section-number">7.4</span> Каскад</h2>
+<p>Решта каскаду — без змін: контури положення і швидкості не знають, яким апаратом керують.</p>
+<div class="cell" data-layout-align="default">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+<pre class="mermaid mermaid-js">flowchart LR
+    P["положення"] --&gt; V["швидкість"]
+    V --&gt; A["прискорення&lt;br/&gt;(не більше a_max)"]
+    A --&gt; I["обернення сил&lt;br/&gt;min e(θ)"]
+    I -- "θ_sp" --&gt; TH["кут"]
+    TH --&gt; W["кутова&lt;br/&gt;швидкість"]
+    W -- "M_y" --&gt; R["ротори"]
+    I -- "T" --&gt; R
+    AM["аеродинамічна&lt;br/&gt;модель F_a, M_a"] --&gt; I
+    AM -- "−M_a" --&gt; W
+</pre>
+</div>
+<p></p></figure><p></p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-sim" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Симуляція переходу</h1>
+<p>Сценарій у <a href="../4.tailsitter_transition.py"><code>4.tailsitter_transition.py</code></a>: апарат висить на висоті 20 м; о <span class="math inline">\(t = 2\)</span> с командуємо <span class="math inline">\(\dot x_{sp} = 15\)</span> м/с, о <span class="math inline">\(t = 20\)</span> с — <span class="math inline">\(\dot x_{sp} = 0\)</span>. Висоту тримає P-регулятор поверх режиму velocity: <span class="math inline">\(\dot z_{sp} = 0.5\,(z_{sp} - z)\)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/07_transition.png" class="img-fluid figure-img"></p>
+<figcaption>Перехід у горизонтальний політ і назад. Суцільні лінії — регулятор з моделлю аеродинаміки, пунктир — регулятор квадрокоптера.</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/07_trajectory.png" class="img-fluid figure-img"></p>
+<figcaption>Положення апарата під час прямого (ліворуч) і зворотного (праворуч) переходів. Зелена стрілка — напрямок тяги.</figcaption>
+</figure>
+</div>
+<p><strong>Прямий перехід</strong> (2–7 с). Апарат опускає ніс і розганяється з <span class="math inline">\(a_{max} = 4\)</span> м/с². Перші секунди крило в зриві (<span class="math inline">\(\alpha\)</span> до <span class="math inline">\(58^\circ\)</span>) і працює як гальмо, тож тяга ще близька до ваги. Приблизно на 9 м/с потік приєднується, підйомна сила підхоплює вагу, і тяга падає з 10.6 Н до 2 Н. На 14 м/с апарат виходить за 5 секунд. Висота зростає на 2 м: підйомна сила з’являється трохи раніше, ніж регулятор встигає опустити ніс.</p>
+<p><strong>Крейсерський політ.</strong> <span class="math inline">\(\theta \approx -86^\circ\)</span>, <span class="math inline">\(\alpha \approx
+4^\circ\)</span>, <span class="math inline">\(T \approx 2\)</span> Н.</p>
+<p><strong>Зворотний перехід</strong> (20–27 с). Регулятор просить <span class="math inline">\(a_x = -4\)</span> м/с², але навіть нульова тяга не дає такого гальмування: на малому куті атаки опір лише 2 Н. Тож перші 3 секунди тяга дорівнює <strong>нулю</strong> — апарат планує і гальмує опором (тут і стає в пригоді формулювання «найближча досяжна сила»). Нижче 10 м/с, щоб тримати висоту, доводиться збільшувати кут атаки, крило зривається і перетворюється на повітряне гальмо, апарат задирає ніс до <span class="math inline">\(\theta \approx +5^\circ\)</span> і знову висить. Висота весь час у межах ±0.5 м.</p>
+<p><strong>Регулятор квадрокоптера</strong> (пунктир) застрягає в зоні зриву, як описано вище. Він навіть не дізнається, що крейсерський режим існує.</p>
+</section>
+<section id="у-веб-симуляторі" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> У веб-симуляторі</h1>
+<ul>
+<li>Кнопка <strong>Tailsitter</strong> (або <kbd>V</kbd>) замінює апарат. Бірюзова стрілка — підйомна сила, помаранчева — опір. На панелі «Стан» з’являються повітряна швидкість, кут атаки (червоний, коли крило в зриві), <span class="math inline">\(L\)</span>, <span class="math inline">\(D\)</span> і аеродинамічний момент.</li>
+<li>Кнопка <strong>Перехід</strong> (або <kbd>T</kbd>) вмикає режим velocity з <span class="math inline">\(\dot x_{sp} = 15\)</span> м/с; повторне натискання (чи <kbd>Пробіл</kbd>) повертає до зависання.</li>
+<li>Прапорець <strong>«Модель аеродинаміки в регуляторі»</strong> перемикає між регулятором цього розділу і регулятором квадрокоптера.</li>
+<li>Посилання з параметрами: <code>?vehicle=tailsitter</code>, <code>&amp;aero=off</code>.</li>
+</ul>
+</section>
+<section id="що-ми-спростили" class="level1" data-number="10">
+<h1 data-number="10"><span class="header-section-number">10</span> Що ми спростили</h1>
+<ul>
+<li><strong>Обдування крила гвинтами.</strong> Справжні ротори дують на крило навіть у зависанні: воно дає силу при <span class="math inline">\(V = 0\)</span>, і саме тому працюють елевони — рулі на задній кромці, якими багато tailsitter керують тангажем замість різниці тяг.</li>
+<li><strong>Тяга залежить від швидкості.</strong> Гвинт у набігаючому потоці дає меншу тягу при тих самих обертах.</li>
+<li><strong>Вітер.</strong> Аеродинаміка залежить від швидкості відносно повітря. У симуляторі вітер — це просто сила, тому повітряна швидкість дорівнює швидкості відносно землі.</li>
+<li><strong>Нестаціонарна аеродинаміка.</strong> При швидкій зміні кута атаки зрив настає пізніше і має гістерезис (<em>dynamic stall</em>); є і демпфування обертання від крила.</li>
+<li><strong>3D.</strong> Кут <span class="math inline">\(\theta \approx -90^\circ\)</span> — це рівно та точка, де кути Ейлера вироджуються (<em>gimbal lock</em>). У 3D tailsitter описують кватерніонами, а крен і рискання в зависанні й у польоті міняються ролями.</li>
+</ul>
+</section>
+<section id="підсумок" class="level1" data-number="11">
+<h1 data-number="11"><span class="header-section-number">11</span> Підсумок</h1>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 58%">
+<col style="width: 41%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Величина</th>
+<th>Вираз</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Кут атаки</td>
+<td><span class="math inline">\(\alpha = \operatorname{atan2}(v_{B,x},\, -v_{B,z})\)</span>; у прямолінійному польоті <span class="math inline">\(\alpha = \theta + 90^\circ - \gamma\)</span></td>
+</tr>
+<tr class="even">
+<td>Підйомна сила, опір</td>
+<td><span class="math inline">\(L = \tfrac12\rho V^2 S C_L(\alpha)\)</span>, <span class="math inline">\(\;D = \tfrac12\rho V^2 S C_D(\alpha)\)</span></td>
+</tr>
+<tr class="odd">
+<td>Модель коефіцієнтів</td>
+<td>лінійна до зриву, плоска пластина після: <span class="math inline">\(C_L = \sin 2\alpha\)</span>, <span class="math inline">\(C_D = C_{D0} + 2\sin^2\alpha\)</span></td>
+</tr>
+<tr class="even">
+<td>Аеродинамічний момент</td>
+<td><span class="math inline">\(M_a = z_{ac}\,F_{a,x}^B\)</span>, стійко при <span class="math inline">\(z_{ac} &gt; 0\)</span></td>
+</tr>
+<tr class="odd">
+<td>Рівняння руху</td>
+<td>розділ 1 <span class="math inline">\(+ \mathbf F_a(\theta, \mathbf v)\)</span>, <span class="math inline">\(+ M_a(\theta, \mathbf v)\)</span></td>
+</tr>
+<tr class="even">
+<td>Крейсерський політ (15 м/с)</td>
+<td><span class="math inline">\(\theta = -86^\circ\)</span>, <span class="math inline">\(T = 0.21\,mg\)</span></td>
+</tr>
+<tr class="odd">
+<td>Керування в крейсерському польоті</td>
+<td>тангаж → висота, тяга → швидкість</td>
+</tr>
+<tr class="even">
+<td>Регулятор</td>
+<td>шукаємо <span class="math inline">\(\theta\)</span>, за якого <span class="math inline">\(\mathbf F - \mathbf F_a(\theta)\)</span> лежить уздовж осі тяги; <span class="math inline">\(M_y\)</span> компенсує <span class="math inline">\(M_a\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>Головна думка: <strong>модель тієї самої фізики, що й у розділі 1, плюс крило, змінює все — від балансувального кута до того, яка ручка за що відповідає</strong>. А каскад регуляторів переживає це майже без змін: досить переписати одну ланку, яка знає, як апарат створює силу.</p>
+</section>
+<section id="вправи" class="level1" data-number="12">
+<h1 data-number="12"><span class="header-section-number">12</span> Вправи</h1>
+<ol type="1">
+<li>Виведіть <span class="math inline">\(\alpha = \theta + 90^\circ - \gamma\)</span> з означення кута атаки для польоту вправо.</li>
+<li>Покажіть, що для фокуса позаду ЦМ (<span class="math inline">\(z_{ac} &gt; 0\)</span>) у крейсерському польоті момент <span class="math inline">\(M_a\)</span> зменшує відхилення кута атаки. Що буде в <a href="../tailsitter_2d.py"><code>tailsitter_2d.py</code></a> при <span class="math inline">\(z_{ac} = -0.03\)</span> м з компенсацією моменту і без неї?</li>
+<li>Знайдіть за таблицею балансування, у скільки разів менша тяга в крейсерському польоті на 12 м/с, ніж у зависанні. Чому на 20 м/с вона знову більша?</li>
+<li>Поверніть tailsitter коефіцієнти контурів квадрокоптера (<span class="math inline">\(K_\omega = 0.2\)</span>, <span class="math inline">\(K_\theta = 2\)</span>) і повторіть перехід. Як змінилася висота в крейсерському польоті? Поясніть через чутливість <span class="math inline">\(qSC_{L\alpha}/m\)</span>.</li>
+<li>У веб-симуляторі вимкніть модель аеродинаміки і спробуйте все одно вийти в крейсерський режим: увімкніть інтеграл <span class="math inline">\(k_i\)</span> або перейдіть у режим stab і вручну опустіть ніс (<span class="math inline">\(\leftarrow\)</span>/<span class="math inline">\(\rightarrow\)</span>) до <span class="math inline">\(-80^\circ\)</span>, зменшуючи тягу. Що складніше — розгін чи гальмування?</li>
+<li>Збільште <code>a_max</code> до 8 м/с². Як змінилися тривалість переходу і відхилення висоти?</li>
+</ol>
+</section>
+
+</main>
+<!-- /main column -->
+<canvas id="chapter-ink-canvas" aria-hidden="true"></canvas>
+<div id="chapter-ink-toolbar" role="group" aria-label="Рукописні позначки" hidden="">
+  <div id="chapter-ink-tools" role="group" aria-label="Інструменти малювання" hidden="">
+    <button type="button" data-ink-color="" aria-keyshortcuts="R">Чорний [R]</button>
+    <button type="button" data-ink-eraser="" aria-pressed="false" aria-keyshortcuts="E">Гумка [E]</button>
+    <button type="button" data-ink-undo="" aria-keyshortcuts="Control+Z Meta+Z" title="Ctrl+Z / ⌘Z">Скасувати</button>
+    <button type="button" data-ink-redo="" aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z" title="Ctrl+Shift+Z / Ctrl+Y / ⇧⌘Z">Повторити</button>
+    <button type="button" data-ink-clear="">Очистити</button>
+  </div>
+  <button type="button" data-ink-toggle="" aria-pressed="false" aria-keyshortcuts="C">Перо [C]</button>
+</div>
+<script src="chapter-ink.js" defer=""></script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
