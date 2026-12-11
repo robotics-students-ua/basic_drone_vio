@@ -6,25 +6,34 @@ Chapter 7: planar tailsitter.
 3. Transition: hover -> 15 m/s -> hover, with and without the aerodynamic
    model in the controller.
 4. Alternate transition: vertical launch -> 100 m -> 90° pitch ramp -> cruise.
+   A moving target illustrates the relative position vector during this run.
+   simulate_pitch_ramp() can also chase the target (pursuit.py); the
+   comparison of guidance laws is in 5.pursuit.py (chapter 8).
 
 Figures are saved to chapters/figures/ (used by chapters/07_tailsitter.qmd).
-Run:  python3 4.tailsitter_transition.py [--pitch-ramp] [--no-show]
+Run:  python3 4.tailsitter_transition.py [--pitch-ramp] [--cruise-speed 30] [--no-show]
 """
+import argparse
 import os
-import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
 
+from pursuit import pursue, target_passed
 from tailsitter_2d import Tailsitter2D, trim
 
 FIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chapters', 'figures')
 V_CRUISE = 15.0     # m/s
+V_PITCH_RAMP_MAX = 30.0  # m/s, maximum selectable cruise setpoint
+CRUISE_SPEED_SLEW = 1.0  # m/s², rate of change of the cruise speed setpoint
 Z_HOLD = -20.0      # m, altitude held by a P loop on top of the velocity mode
 K_Z = 0.5           # 1/s
 Z_PITCH_RAMP = -100.0   # m, start the pitch ramp here and hold this altitude in cruise
 V_CLIMB = 11.0        # m/s, upward speed setpoint until the pitch ramp starts
 PITCH_RAMP_TIME = 2.0   # s
+TARGET_START_X = 20.0   # m
+TARGET_H = 100.0        # m above ground
+TARGET_SPEED = 20.0     # m/s toward +x
 
 
 def plot_coefficients(ts):
@@ -105,14 +114,21 @@ def simulate(aero_comp, T_sim=40.0, t_go=2.0, t_back=20.0):
 	return log
 
 
-def simulate_pitch_ramp():
+def simulate_pitch_ramp(cruise_speed=V_CRUISE, pursuit=None, target_h=TARGET_H,
+						target_vx=TARGET_SPEED, T_sim=45.0, target_x0=TARGET_START_X):
 	# Same sequence as the browser's vertical launch in web/sim/world.js.
+	# pursuit: None keeps level cruise, otherwise a method of pursuit.py chases
+	# the target. target_vx < 0: the target flies toward -x (head-on); after
+	# it passes, the aircraft holds the altitude of the pass.
 	ts = Tailsitter2D()
 	ts.reset(z=-0.33)  # stand on the trailing edges of the wings
 	ramp_start = None
 	ramp_steps = round(PITCH_RAMP_TIME / ts.dt)
 	samples = []
-	for i in range(round(45.0 / ts.dt)):
+	t_pass, z_pass = None, None
+	for i in range(round(T_sim / ts.dt)):
+		t = i * ts.dt
+		target_x = target_x0 + target_vx * t
 		if ramp_start is None and ts.z <= Z_PITCH_RAMP:
 			ramp_start = i
 
@@ -123,18 +139,31 @@ def simulate_pitch_ramp():
 			ts.theta_sp = -np.pi / 2 * ((i - ramp_start) / ramp_steps)
 			ts.T_z_sp = ts.m * ts.g
 		else:
-			ts.set_mode('velocity')
-			ts.x_dot_sp = V_CRUISE
-			ts.z_dot_sp = K_Z * (Z_PITCH_RAMP - ts.z)
+			cruise_elapsed = (i - ramp_start - ramp_steps) * ts.dt
+			speed = min(cruise_speed, V_CRUISE + CRUISE_SPEED_SLEW * cruise_elapsed)
+			if pursuit and t_pass is None:
+				_, eta = pursue(ts, pursuit, target_x, -target_h, target_vx, speed)
+				if target_vx < 0 and target_passed(eta):
+					t_pass, z_pass = t, ts.z
+			if not pursuit or t_pass is not None:
+				z_hold = Z_PITCH_RAMP if z_pass is None else z_pass
+				ts.set_mode('velocity')
+				ts.x_dot_sp = speed
+				ts.z_dot_sp = K_Z * (z_hold - ts.z)
 
 		ts.update_control()
-		samples.append((i * ts.dt, -ts.z, ts.x_dot, ts.z_dot, ts.theta, ts.theta_sp, ts.u1 + ts.u2))
+		samples.append((t, ts.x, -ts.z, ts.x_dot, ts.z_dot, ts.theta, ts.theta_sp, ts.u1 + ts.u2))
 		ts.step()
-	keys = ('t', 'h', 'x_dot', 'z_dot', 'theta', 'theta_sp', 'T')
-	return dict(zip(keys, np.array(samples).T)), ramp_start * ts.dt
+	keys = ('t', 'x', 'h', 'x_dot', 'z_dot', 'theta', 'theta_sp', 'T')
+	log = dict(zip(keys, np.array(samples).T))
+	log['target_x'] = target_x0 + target_vx * log['t']
+	log['target_h'] = np.full_like(log['t'], target_h)
+	log['R'] = np.hypot(log['target_x'] - log['x'], log['target_h'] - log['h'])
+	log['t_pass'] = t_pass
+	return log, ramp_start * ts.dt
 
 
-def plot_pitch_ramp(log, ramp_start):
+def plot_pitch_ramp(log, ramp_start, cruise_speed=V_CRUISE):
 	fig, ax = plt.subplots(2, 2, figsize=(12, 6.5), sharex=True)
 	t = log['t']
 	ax[0, 0].plot(t, log['h'])
@@ -142,7 +171,7 @@ def plot_pitch_ramp(log, ramp_start):
 	ax[0, 0].set_ylabel('висота h, м')
 	ax[0, 1].plot(t, log['x_dot'], label='горизонтальна')
 	ax[0, 1].plot(t, -log['z_dot'], color='C2', label='вертикальна (вгору)')
-	ax[0, 1].axhline(V_CRUISE, ls=':', color='gray', label='крейсерська швидкість')
+	ax[0, 1].axhline(cruise_speed, ls=':', color='gray', label='крейсерська швидкість')
 	ax[0, 1].set_ylabel('швидкість, м/с')
 	ax[1, 0].plot(t, np.degrees(log['theta']), label='фактичний кут')
 	ax[1, 0].plot(t, np.degrees(log['theta_sp']), '--', label='уставка')
@@ -156,6 +185,29 @@ def plot_pitch_ramp(log, ramp_start):
 	for a in ax[1]:
 		a.set_xlabel('t, с')
 	fig.tight_layout()
+	return fig
+
+
+def plot_pitch_ramp_paths(log, ramp_start):
+	fig, ax = plt.subplots(figsize=(12, 3.3), layout='constrained')
+	t, x, h = log['t'], log['x'], log['h']
+	target_x, target_h = log['target_x'], log['target_h']
+	# Draw the relative vector at matching times during launch, climb, and cruise.
+	indices = np.searchsorted(t, [0, ramp_start / 2, ramp_start + PITCH_RAMP_TIME, t[-1]])
+	from_x, from_h = x[indices], h[indices]
+	to_x, to_h = target_x[indices], target_h[indices]
+	ax.plot(x, h, color='C1', label='Траєкторія tailsitter')
+	ax.plot(target_x, target_h, '--', color='#8e4496', label='Траєкторія цілі')
+	ax.quiver(from_x, from_h, to_x - from_x, to_h - from_h, angles='xy',
+			  scale_units='xy', scale=1, width=0.0025, color='#344878', label='Вектор до цілі')
+	ax.scatter(from_x, from_h, color='C1', s=18, zorder=3)
+	ax.scatter(to_x, to_h, facecolors='white', edgecolors='#8e4496', s=24, zorder=3)
+	for i, tx, th in zip(indices, to_x, to_h):
+		ax.annotate(f'{t[i]:.1f} с', (tx, th), xytext=(0, 14), textcoords='offset points', ha='center')
+	ax.set_aspect('equal', adjustable='box')
+	ax.set(xlabel='x, м', ylabel='висота h, м', ylim=(-8, 138))
+	ax.grid(alpha=0.3)
+	ax.legend(loc='lower center', ncols=3, fontsize=9)
 	return fig
 
 
@@ -220,20 +272,35 @@ def plot_trajectory(log):
 
 
 def main():
-	show = '--no-show' not in sys.argv
+	parser = argparse.ArgumentParser(description='Simulate planar tailsitter transitions.')
+	parser.add_argument('--pitch-ramp', action='store_true', help='run the vertical launch and pitch ramp')
+	parser.add_argument('--cruise-speed', type=float, metavar='M/S',
+						help='post-ramp cruise setpoint, from 15 to 30 m/s (default: 15)')
+	parser.add_argument('--no-show', action='store_true', help='save figures without opening a window')
+	args = parser.parse_args()
+	cruise_speed = V_CRUISE if args.cruise_speed is None else args.cruise_speed
+	if args.cruise_speed is not None and not args.pitch_ramp:
+		parser.error('--cruise-speed requires --pitch-ramp')
+	if not V_CRUISE <= cruise_speed <= V_PITCH_RAMP_MAX:
+		parser.error('--cruise-speed must be between 15 and 30 m/s')
+
 	os.makedirs(FIG_DIR, exist_ok=True)
-	if '--pitch-ramp' in sys.argv:
-		log, ramp_start = simulate_pitch_ramp()
-		fig = plot_pitch_ramp(log, ramp_start)
-		path = os.path.join(FIG_DIR, '07_pitch_ramp.png')
-		fig.savefig(path, dpi=130, bbox_inches='tight')
-		print('saved', path)
+	if args.pitch_ramp:
+		log, ramp_start = simulate_pitch_ramp(cruise_speed)
+		figs = {
+			'07_pitch_ramp': plot_pitch_ramp(log, ramp_start, cruise_speed),
+			'07_pitch_ramp_paths': plot_pitch_ramp_paths(log, ramp_start),
+		}
+		for name, fig in figs.items():
+			path = os.path.join(FIG_DIR, name + '.png')
+			fig.savefig(path, dpi=130, bbox_inches='tight')
+			print('saved', path)
 		start = np.searchsorted(log['t'], ramp_start)
 		print(f'pitch ramp: t = {ramp_start:.2f}–{ramp_start + PITCH_RAMP_TIME:.2f} s, '
 			  f'climb speed at entry = {-log["z_dot"][start]:.2f} m/s')
 		print(f'final: h = {log["h"][-1]:.2f} m, ẋ = {log["x_dot"][-1]:.2f} m/s, '
 			  f'θ = {np.degrees(log["theta"][-1]):.1f}°')
-		if show:
+		if not args.no_show:
 			plt.show()
 		return
 
@@ -264,7 +331,7 @@ def main():
 		k = log['t'] < 20
 		print(f'{name}: ẋ(t=19.9)={log["x_dot"][k][-1]:5.2f} м/с, h від {-log["z"][k].max():.1f} до {-log["z"][k].min():.1f} м, '
 			  f'T(t=19.9)={log["T"][k][-1]:.2f} Н')
-	if show:
+	if not args.no_show:
 		plt.show()
 
 

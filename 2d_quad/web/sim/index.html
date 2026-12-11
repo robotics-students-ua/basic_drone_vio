@@ -22,6 +22,8 @@
 		--sim-ground: #d8cfbf;
 		--sim-ground-line: #9a8a6e;
 		--sim-trail: #e0a62c;
+		--sim-target: #8e4496;
+		--sim-target-vector: #344878;
 		--sim-body: #27303b;
 		--sim-nose: #d63b2f;
 		--sim-thrust: #2e9a52;
@@ -58,6 +60,8 @@
 			--sim-ground: #2e2a23;
 			--sim-ground-line: #7d6f57;
 			--sim-trail: #d9a440;
+			--sim-target: #dc9ce5;
+			--sim-target-vector: #a7baf3;
 			--sim-body: #dfe5ec;
 			--sim-nose: #f07167;
 			--sim-thrust: #4cc27a;
@@ -146,6 +150,11 @@
 	#vehicles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 	#btn-transition, #btn-pitch-ramp { width: 100%; margin-top: 8px; }
 	#pitch-ramp-status { color: var(--muted); margin: 6px 0 0; }
+	#pitch-ramp-guidance {
+		grid-column: 1 / -1; width: 100%; padding: 5px 6px;
+		font: inherit; color: var(--text); background: var(--bg);
+		border: 1px solid var(--border); border-radius: 6px;
+	}
 	[hidden] { display: none !important; }
 	button {
 		font: inherit; color: var(--text); background: var(--bg);
@@ -228,6 +237,55 @@
 				<button type="button" data-vehicle="tailsitter">Tailsitter</button>
 			</div>
 			<button type="button" id="btn-transition" class="ts-only" hidden><span class="key">T</span><span id="btn-transition-label">Перехід у горизонтальний політ</span></button>
+			<div class="slider ts-only" hidden>
+				<label for="pitch-ramp-speed">Крейсерська швидкість після зльоту</label><output id="pitch-ramp-speed-out"></output>
+				<input type="range" id="pitch-ramp-speed" step="1">
+			</div>
+			<div class="slider ts-only" hidden>
+				<label for="pitch-ramp-guidance">Навігація після зльоту</label>
+				<select id="pitch-ramp-guidance">
+					<option value="cruise">Прямолінійний політ</option>
+					<optgroup label="Нерухомий маршрут">
+						<option value="waypoint">Прямо до точки маршруту</option>
+						<option value="pure-pursuit">Pure pursuit за маршрутом</option>
+					</optgroup>
+					<optgroup label="Рухома ціль">
+						<option value="target-direct">Пряме наведення: вісь на ціль</option>
+						<option value="target-pure">Pure pursuit: швидкість на ціль</option>
+						<option value="target-arc">Pure pursuit дугою (Coulter)</option>
+						<option value="target-pn">Пропорційне наведення</option>
+					</optgroup>
+				</select>
+			</div>
+			<div class="slider ts-only target-only" hidden>
+				<label for="target-direction">Напрямок польоту цілі</label>
+				<select id="target-direction">
+					<option value="1">Уздовж +x (від апарата)</option>
+					<option value="-1">Уздовж −x (назустріч): демонстрація насичення PN</option>
+				</select>
+			</div>
+			<div class="slider ts-only target-only" hidden>
+				<label for="target-x">Початкове положення цілі x</label><output id="target-x-out"></output>
+				<input type="range" id="target-x" step="10">
+			</div>
+			<div class="slider ts-only target-only" hidden>
+				<label for="target-height">Висота цілі</label><output id="target-height-out"></output>
+				<input type="range" id="target-height" step="5">
+			</div>
+			<div class="slider ts-only target-only" hidden>
+				<label for="target-speed">Швидкість цілі</label><output id="target-speed-out"></output>
+				<input type="range" id="target-speed" step="1">
+			</div>
+			<label class="toggle ts-only target-only" hidden style="margin-top: 8px"><input type="checkbox" id="radar-on"> Радар: еліпси 2σ апарата і цілі</label>
+			<label class="toggle ts-only target-only" hidden style="margin-top: 4px"><input type="checkbox" id="radar-guidance"> Наводитися за даними радара</label>
+			<div class="slider ts-only target-only" hidden>
+				<label for="radar-sigma-r">Радар: σ дальності</label><output id="radar-sigma-r-out"></output>
+				<input type="range" id="radar-sigma-r" min="0" max="20" step="0.5">
+			</div>
+			<div class="slider ts-only target-only" hidden>
+				<label for="radar-sigma-beta">Радар: σ кута місця</label><output id="radar-sigma-beta-out"></output>
+				<input type="range" id="radar-sigma-beta" min="0" max="2" step="0.05">
+			</div>
 			<button type="button" id="btn-pitch-ramp" class="ts-only" hidden>Зліт до 100 м і перехід на 90°</button>
 			<p id="pitch-ramp-status" role="status" hidden></p>
 		</section>
@@ -263,6 +321,9 @@
 				<tr><td>t</td><td id="r-t"></td></tr>
 				<tr><td>x, z</td><td id="r-pos"></td></tr>
 				<tr><td>висота h = −z</td><td id="r-h"></td></tr>
+				<tr id="target-vector-row" hidden><td>Δx, Δz до цілі</td><td id="r-target-vector"></td></tr>
+				<tr id="pursuit-row" hidden><td>дальність R, кут η</td><td id="r-pursuit"></td></tr>
+				<tr id="radar-row" hidden><td>радар: похибка цілі, 2σ поперек променя</td><td id="r-radar"></td></tr>
 				<tr><td>ẋ, ż</td><td id="r-vel"></td></tr>
 				<tr><td>θ</td><td id="r-theta"></td></tr>
 				<tr><td>θ̇</td><td id="r-thetadot"></td></tr>

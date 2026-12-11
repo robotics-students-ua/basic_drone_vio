@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="uk" xml:lang="uk"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.8.27">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Розділ 8 — Наведення на рухому ціль</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="08_guidance_files/libs/clipboard/clipboard.min.js"></script>
+<script src="08_guidance_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="08_guidance_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="08_guidance_files/libs/quarto-html/axe/axe-check.js" type="module"></script>
+<script src="08_guidance_files/libs/quarto-html/popper.min.js"></script>
+<script src="08_guidance_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="08_guidance_files/libs/quarto-html/anchor.min.js"></script>
+<link href="08_guidance_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="08_guidance_files/libs/quarto-html/quarto-syntax-highlighting-ed96de9b727972fe78a7b5d16c58bf87.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="08_guidance_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="08_guidance_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="08_guidance_files/libs/bootstrap/bootstrap-4529b50e9ec13df04abaec3a65f25231.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="chapter-nav.css">
+<link rel="stylesheet" href="chapter-ink.css">
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#мета" id="toc-мета" class="nav-link active" data-scroll-target="#мета"><span class="header-section-number">1</span> Мета</a></li>
+  <li><a href="#постановка-задачі" id="toc-постановка-задачі" class="nav-link" data-scroll-target="#постановка-задачі"><span class="header-section-number">2</span> Постановка задачі</a>
+  <ul class="collapse">
+  <li><a href="#два-незалежні-питання" id="toc-два-незалежні-питання" class="nav-link" data-scroll-target="#два-незалежні-питання"><span class="header-section-number">2.1</span> Два незалежні питання</a></li>
+  </ul></li>
+  <li><a href="#закон-швидкості" id="toc-закон-швидкості" class="nav-link" data-scroll-target="#закон-швидкості"><span class="header-section-number">3</span> Закон швидкості</a></li>
+  <li><a href="#пряме-наведення-вісь-на-ціль" id="toc-пряме-наведення-вісь-на-ціль" class="nav-link" data-scroll-target="#пряме-наведення-вісь-на-ціль"><span class="header-section-number">4</span> Пряме наведення: вісь на ціль</a></li>
+  <li><a href="#pure-pursuit-швидкість-на-ціль" id="toc-pure-pursuit-швидкість-на-ціль" class="nav-link" data-scroll-target="#pure-pursuit-швидкість-на-ціль"><span class="header-section-number">5</span> Pure pursuit: швидкість на ціль</a>
+  <ul class="collapse">
+  <li><a href="#pure-pursuit-дугою-метод-coulter" id="toc-pure-pursuit-дугою-метод-coulter" class="nav-link" data-scroll-target="#pure-pursuit-дугою-метод-coulter"><span class="header-section-number">5.1</span> Pure pursuit дугою (метод Coulter)</a></li>
+  </ul></li>
+  <li><a href="#пропорційне-наведення" id="toc-пропорційне-наведення" class="nav-link" data-scroll-target="#пропорційне-наведення"><span class="header-section-number">6</span> Пропорційне наведення</a></li>
+  <li><a href="#sec-sim" id="toc-sec-sim" class="nav-link" data-scroll-target="#sec-sim"><span class="header-section-number">7</span> Симуляція</a>
+  <ul class="collapse">
+  <li><a href="#інші-сценарії" id="toc-інші-сценарії" class="nav-link" data-scroll-target="#інші-сценарії"><span class="header-section-number">7.1</span> Інші сценарії</a></li>
+  </ul></li>
+  <li><a href="#у-веб-симуляторі" id="toc-у-веб-симуляторі" class="nav-link" data-scroll-target="#у-веб-симуляторі"><span class="header-section-number">8</span> У веб-симуляторі</a></li>
+  <li><a href="#що-ми-спростили" id="toc-що-ми-спростили" class="nav-link" data-scroll-target="#що-ми-спростили"><span class="header-section-number">9</span> Що ми спростили</a></li>
+  <li><a href="#підсумок" id="toc-підсумок" class="nav-link" data-scroll-target="#підсумок"><span class="header-section-number">10</span> Підсумок</a></li>
+  <li><a href="#вправи" id="toc-вправи" class="nav-link" data-scroll-target="#вправи"><span class="header-section-number">11</span> Вправи</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content" id="quarto-document-content">
+<nav class="chapter-nav" aria-label="Розділи курсу">
+  <ul>
+    <li><a href="00_introduction.html">0. Вступ</a></li>
+    <li><a href="00_prerequisites.html">Математичні основи</a></li>
+    <li><a href="01_planar_quad_dynamics.html">1. Динаміка</a></li>
+    <li><a href="02_planar_quad_control.html">2. Керування</a></li>
+    <li><a href="03_state_estimation.html">3. Датчики</a></li>
+    <li><a href="04_kalman_filter.html">4. Фільтр Калмана</a></li>
+    <li><a href="05_ekf.html">5. EKF</a></li>
+    <li><a href="06_camera_pose.html">6. Камера</a></li>
+    <li><a href="07_tailsitter.html">7. Tailsitter</a></li>
+    <li><a href="08_guidance.html">8. Наведення</a></li>
+  </ul>
+</nav>
+<script>
+  for (const link of document.querySelectorAll('.chapter-nav a')) {
+    if (link.pathname === window.location.pathname) {
+      link.setAttribute('aria-current', 'page');
+      break;
+    }
+  }
+</script>
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Розділ 8 — Наведення на рухому ціль</h1>
+<p class="subtitle lead">Пряме наведення і pure pursuit для tailsitter</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="мета" class="level1" data-number="1">
+<h1 data-number="1"><span class="header-section-number">1</span> Мета</h1>
+<p>У <a href="07_tailsitter.html">розділі 7</a> tailsitter навчився злітати вертикально, повертатися на <span class="math inline">\(90^\circ\)</span> і летіти на крилі. Каскад регуляторів виконує будь-яку уставку кута, швидкості чи прискорення. Залишається вирішити, <strong>яку уставку подавати</strong>, щоб наздогнати ціль, що рухається. Цю ланку над каскадом називають <strong>законом наведення</strong> (<em>guidance law</em>):</p>
+<p><span class="math display">\[
+\underbrace{\text{наведення}}_{\text{цей розділ}} \;\to\;
+\text{швидкість / прискорення} \;\to\; \text{кут} \;\to\; \text{кутова швидкість} \;\to\; \text{ротори}.
+\]</span></p>
+<p>Найпростіші закони наведення — це <strong>методи переслідування</strong> (<em>pursuit</em>): спрямувати щось на ціль. Класична класифікація розрізняє, <strong>що саме</strong> спрямовують:</p>
+<ul>
+<li><strong>пряме наведення</strong> (<em>direct pursuit</em>, <em>attitude pursuit</em>) — на ціль спрямована <strong>поздовжня вісь</strong> апарата;</li>
+<li><strong>метод погоні</strong>, <strong>pure pursuit</strong> (<em>velocity pursuit</em>) — на ціль спрямований <strong>вектор швидкості</strong>.</li>
+</ul>
+<p>Між віссю і швидкістю є кут атаки <span class="math inline">\(\alpha\)</span> (розділ 7). Для квадрокоптера ця різниця не має сенсу, а для апарата з крилом вона визначає, куди він летить.</p>
+<p>Методи переслідування цілять у те місце, де ціль <strong>зараз</strong>. Четвертий закон, <strong>пропорційне наведення</strong> (<em>proportional navigation</em>, PN), цілить туди, де ціль <strong>буде</strong>: він не спрямовує нічого на ціль, а гасить обертання лінії візування.</p>
+<p>У цьому розділі ми:</p>
+<ol type="1">
+<li>опишемо геометрію переслідування: лінію візування, дальність і кути від швидкості та від осі до цілі;</li>
+<li>розділимо наведення на закон <strong>напрямку</strong> і закон <strong>швидкості</strong>;</li>
+<li>реалізуємо пряме наведення і pure pursuit на каскаді з розділу 7;</li>
+<li>покажемо ще один спосіб реалізувати pure pursuit — через кривину дуги (метод Coulter із робототехніки) — і порівняємо темп повороту;</li>
+<li>додамо пропорційне наведення;</li>
+<li>змоделюємо погоню і подивимося, де закони відрізняються, а де ні.</li>
+</ol>
+<p>Код: <a href="../pursuit.py"><code>pursuit.py</code></a> (усі закони, ~100 рядків) та <a href="../5.pursuit.py"><code>5.pursuit.py</code></a> (симуляція і всі графіки розділу). У веб-симуляторі ті самі закони містить <code>web/sim/pursuit.js</code>. Позначення як у <a href="01_planar_quad_dynamics.html">розділі 1</a>: <span class="math inline">\(x\)</span> праворуч, <span class="math inline">\(z\)</span> вниз, <span class="math inline">\(h = -z\)</span>.</p>
+</section>
+<section id="постановка-задачі" class="level1" data-number="2">
+<h1 data-number="2"><span class="header-section-number">2</span> Постановка задачі</h1>
+<p>Ціль стартує з <span class="math inline">\(x_{T0} = 20\)</span> м (за замовчуванням) у момент <span class="math inline">\(t = 0\)</span> і летить горизонтально вздовж <span class="math inline">\(+x\)</span> на висоті <span class="math inline">\(h_T\)</span> зі сталою швидкістю <span class="math inline">\(V_T\)</span>. Апарат у цей час стоїть на землі. Він злітає за сценарієм розділу 7: набирає висоту з <span class="math inline">\(\dot h = 11\)</span> м/с до 100 м, а потім за 2 с повертається на <span class="math inline">\(90^\circ\)</span>. Поки триває зліт (≈ 13 с), ціль відлітає на ~280 м. Наведення вмикається одразу після повороту.</p>
+<p>Позначимо положення апарата <span class="math inline">\(\mathbf p = (x, z)\)</span>, швидкість <span class="math inline">\(\mathbf v = (\dot x, \dot z)\)</span>, <span class="math inline">\(V = |\mathbf v|\)</span>, і положення цілі <span class="math inline">\(\mathbf p_T\)</span>. Тоді</p>
+<p><span class="math display">\[
+\mathbf r = \mathbf p_T - \mathbf p, \qquad R = |\mathbf r|, \qquad
+\mathbf u = \frac{\mathbf v}{V}, \qquad
+\mathbf b = (-\sin\theta,\; -\cos\theta).
+\]</span></p>
+<p><span class="math inline">\(\mathbf r\)</span> — <strong>лінія візування</strong> (<em>line of sight</em>, LOS), <span class="math inline">\(R\)</span> — дальність, <span class="math inline">\(\mathbf u\)</span> — напрямок польоту, <span class="math inline">\(\mathbf b = -\mathbf z_B\)</span> — <strong>поздовжня вісь</strong> tailsitter: напрямок тяги і передньої кромки крила (розділ 7). У крейсерському польоті <span class="math inline">\(\theta \approx -90^\circ\)</span> і <span class="math inline">\(\mathbf b \approx (1, 0)\)</span>.</p>
+<p>Два кути до цілі:</p>
+<p><span class="math display">\[
+\eta = \angle(\mathbf u, \mathbf r), \qquad \varepsilon = \angle(\mathbf b, \mathbf r),
+\qquad
+\sin\eta = \frac{u_x r_z - u_z r_x}{R}.
+\]</span></p>
+<p><span class="math inline">\(\eta\)</span> — кут між швидкістю і ціллю, <span class="math inline">\(\varepsilon\)</span> — кут між віссю і ціллю (для <span class="math inline">\(\varepsilon\)</span> формула та сама з <span class="math inline">\(\mathbf b\)</span> замість <span class="math inline">\(\mathbf u\)</span>). У системі NED додатний кут означає, що ціль <strong>нижче</strong> відповідного напрямку (з боку <span class="math inline">\(+z\)</span>), а від’ємний — що вище. Такий самий знак має <span class="math inline">\(\eta\)</span> на панелі «Стан» веб-симулятора. У горизонтальному польоті вісь дивиться вище швидкості на кут атаки, тому <span class="math inline">\(\varepsilon = \eta + \alpha\)</span>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/08_laws.png" class="img-fluid figure-img"></p>
+<figcaption>Що спрямовує на ціль кожен закон. Ліворуч: вісь на ціль, швидкість нижче на кут атаки <span class="math inline">\(\alpha\)</span>. Праворуч: швидкість на ціль, вісь вище на <span class="math inline">\(\alpha\)</span>. Кут <span class="math inline">\(\alpha\)</span> збільшено для наочності.</figcaption>
+</figure>
+</div>
+<p>Отже, пряме наведення вимагає <span class="math inline">\(\varepsilon = 0\)</span>, а pure pursuit вимагає <span class="math inline">\(\eta = 0\)</span>.</p>
+<section id="два-незалежні-питання" class="level2" data-number="2.1">
+<h2 data-number="2.1" class="anchored" data-anchor-id="два-незалежні-питання"><span class="header-section-number">2.1</span> Два незалежні питання</h2>
+<p>Будь-який закон наведення відповідає на два питання: <strong>куди</strong> летіти і <strong>як швидко</strong>. Усі закони цього розділу мають однаковий закон швидкості, а відрізняються лише законом напрямку. Тому всі відмінності в результатах спричинені саме законом напрямку.</p>
+</section>
+</section>
+<section id="закон-швидкості" class="level1" data-number="3">
+<h1 data-number="3"><span class="header-section-number">3</span> Закон швидкості</h1>
+<p>Ми хочемо не врізатися в ціль, а <strong>супроводжувати</strong> її на відстані <span class="math inline">\(R_s = 30\)</span> м позаду. Уставка швидкості:</p>
+<p><span class="math display">\[
+V_{cmd} = \operatorname{clip}\big(V_T + K_R\,(R - R_s),\; V_{min},\; V_{max}\big),
+\qquad K_R = 0.15\ \text{1/с}.
+\]</span></p>
+<ul>
+<li>Далеко від цілі апарат летить з максимальною швидкістю <span class="math inline">\(V_{max}\)</span> (повзунок «Крейсерська швидкість» у симуляторі, за замовчуванням тут 30 м/с).</li>
+<li>Біля <span class="math inline">\(R_s\)</span> апарат летить зі швидкістю цілі. <span class="math inline">\(V_T\)</span> у формулі є <strong>прямим зв’язком</strong> (<em>feedforward</em>): без нього апарат завжди відставав би.</li>
+<li><span class="math inline">\(V_{min} = 15\)</span> м/с: повільніше крило tailsitter зривається (розділ 7).</li>
+</ul>
+<p><strong>Як швидко зникає похибка дальності.</strong> У погоні ззаду обидва апарати летять майже в один бік, тому <span class="math inline">\(\dot R \approx V_T - V\)</span>. Якщо апарат виконує <span class="math inline">\(V = V_{cmd}\)</span> без насичення, то</p>
+<p><span class="math display">\[
+\dot R = -K_R\,(R - R_s) \quad\Rightarrow\quad
+R(t) - R_s = (R_0 - R_s)\,e^{-K_R t},
+\]</span></p>
+<p>тобто дальність наближається до <span class="math inline">\(R_s\)</span> зі сталою часу <span class="math inline">\(1/K_R \approx 6.7\)</span> с.</p>
+<p><strong>Коли ціль не наздогнати.</strong> Якщо <span class="math inline">\(V_{max} \le V_T\)</span>, то <span class="math inline">\(\dot R \ge 0\)</span>: дальність не зменшується за жодного закону напрямку.</p>
+</section>
+<section id="пряме-наведення-вісь-на-ціль" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> Пряме наведення: вісь на ціль</h1>
+<p>Задаємо кут тангажу так, щоб <span class="math inline">\(\mathbf b = \mathbf r / R\)</span>:</p>
+<p><span class="math display">\[
+\boxed{\theta_{sp} = \operatorname{atan2}(-r_x,\; -r_z)}
+\]</span></p>
+<p>Для цілі попереду на тій самій висоті (<span class="math inline">\(r_z = 0\)</span>, <span class="math inline">\(r_x &gt; 0\)</span>) це <span class="math inline">\(\theta_{sp} = -90^\circ\)</span>, тобто звичайний крейсерський політ. Апарат перебуває в режимі stab, і контур кута з розділу 7 повертає корпус.</p>
+<p><strong>Швидкість</strong> задає тяга. Тяга діє вздовж <span class="math inline">\(\mathbf b\)</span>, тож у проєкції на <span class="math inline">\(\mathbf b\)</span> вона має покрити опір і складову ваги та ще й розганяти:</p>
+<p><span class="math display">\[
+T = m\,k_v\,(V_{cmd} - V) \;-\; \big(\mathbf F_a + m g\,\mathbf e_z\big)\cdot\mathbf b,
+\qquad T \ge 0,
+\]</span></p>
+<p>де <span class="math inline">\(\mathbf F_a\)</span> — аеродинамічна сила з моделі розділу 7, <span class="math inline">\(\mathbf e_z = (0, 1)\)</span>. У горизонтальному польоті <span class="math inline">\(\mathbf b = (1, 0)\)</span> і <span class="math inline">\(T = m k_v \Delta V + D\)</span>.</p>
+<p><strong>Куди полетить апарат?</strong> Корпус дивиться на ціль, а траєкторію задає крило. Щоб тримати вагу, крилу потрібна підйомна сила, тобто кут атаки <span class="math inline">\(\alpha &gt; 0\)</span>. Тому швидкість лежить <strong>нижче</strong> осі на <span class="math inline">\(\alpha\)</span>:</p>
+<p><span class="math display">\[
+\gamma = \lambda - \alpha, \qquad \eta = -\alpha,
+\]</span></p>
+<p>де <span class="math inline">\(\gamma\)</span> — кут нахилу траєкторії, а <span class="math inline">\(\lambda\)</span> — кут лінії візування над горизонтом. Апарат завжди летить трохи нижче цілі. У погоні ззаду в усталеному режимі траєкторія горизонтальна (<span class="math inline">\(\gamma = 0\)</span>), отже <span class="math inline">\(\lambda = \alpha\)</span>. Лінія візування мусить іти вгору на кут атаки, тобто апарат летить <strong>нижче цілі</strong> на</p>
+<p><span class="math display">\[
+\Delta h = R\sin\alpha_{trim}.
+\]</span></p>
+<p>На 20 м/с <span class="math inline">\(\alpha_{trim} \approx 2.3^\circ\)</span>, тож на дистанції супроводу <span class="math inline">\(R_s = 30\)</span> м <span class="math inline">\(\Delta h \approx 1.2\)</span> м. Наведення ніколи не прибере цю похибку: вона закладена в самому законі.</p>
+<p><strong>Чому пряме наведення взагалі використовують?</strong> Для нього потрібно лише положення цілі <strong>відносно корпусу</strong>. Це саме те, що вимірює камера, жорстко закріплена на апараті (<a href="06_camera_pose.html">розділ 6</a>), або головка самонаведення ранніх ракет. Напрямок швидкості знати не треба. Для pure pursuit напрямок швидкості треба вимірювати окремо (GPS, датчик кута атаки) або оцінювати фільтром.</p>
+</section>
+<section id="pure-pursuit-швидкість-на-ціль" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Pure pursuit: швидкість на ціль</h1>
+<p>Подаємо уставку швидкості вздовж лінії візування:</p>
+<p><span class="math display">\[
+\boxed{\mathbf v_{sp} = V_{cmd}\,\frac{\mathbf r}{R}}
+\]</span></p>
+<p>Апарат перебуває в режимі velocity. Кут атаки потрібний для підйомної сили, як і раніше, але тепер його <strong>підбирає регулятор</strong> розділу 7: він сам шукає таке <span class="math inline">\(\theta\)</span>, щоб сила від крила і роторів дала потрібне прискорення. Вісь при цьому дивиться вище цілі на <span class="math inline">\(\alpha\)</span>, а траєкторія йде точно на ціль. В усталеному режимі <span class="math inline">\(\eta = 0\)</span> і апарат летить <strong>на висоті цілі</strong>.</p>
+<p>Регулятор швидкості з розділу 2 перетворює уставку на прискорення <span class="math inline">\(\mathbf a_{sp} = k_v(\mathbf v_{sp} - \mathbf v)\)</span>, <span class="math inline">\(k_v = 1\)</span> 1/с. Введемо нормаль до траєкторії <span class="math inline">\(\mathbf n = (-u_z,\; u_x)\)</span>. Оскільки <span class="math inline">\(\mathbf n \cdot \mathbf v = 0\)</span>, а <span class="math inline">\(\mathbf n \cdot \mathbf r / R = \sin\eta\)</span>:</p>
+<p><span class="math display">\[
+a_n = k_v\,V_{cmd}\sin\eta, \qquad a_t = k_v\,(V_{cmd}\cos\eta - V).
+\]</span></p>
+<p>Кутова швидкість повороту траєкторії <span class="math inline">\(\omega = a_n / V\)</span>. Біля усталеного режиму <span class="math inline">\(V_{cmd} \approx V\)</span>, отже</p>
+<p><span class="math display">\[
+\omega \approx k_v \sin\eta .
+\]</span></p>
+<p><strong>Темп повороту не залежить від дальності.</strong> Апарат повертає однаково і за кілометр від цілі, і за 30 м.</p>
+<section id="pure-pursuit-дугою-метод-coulter" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="pure-pursuit-дугою-метод-coulter"><span class="header-section-number">5.1</span> Pure pursuit дугою (метод Coulter)</h2>
+<p>У робототехніці «pure pursuit» називають ще й алгоритм відстеження траєкторії R. Coulter (1992), який ми вже використали в режимі «Pure pursuit за маршрутом». Він теж приводить вектор швидкості на ціль, тобто це <strong>той самий метод погоні</strong>, лише реалізований через кривину, а не через уставку швидкості.</p>
+<p>Будуємо дугу кола, яка починається в апараті, дотична до поточної швидкості і проходить через ціль. Відрізок від апарата до цілі є хордою кола завдовжки <span class="math inline">\(R\)</span>. Кут між дотичною і хордою дорівнює половині центрального кута, що спирається на хорду. Тому центральний кут дорівнює <span class="math inline">\(2\eta\)</span>, а довжина хорди <span class="math inline">\(R = 2\rho\sin\eta\)</span>:</p>
+<p><span class="math display">\[
+\rho = \frac{R}{2\sin\eta}, \qquad \kappa = \frac{1}{\rho} = \frac{2\sin\eta}{R}.
+\]</span></p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/08_arc.png" class="img-fluid figure-img"></p>
+<figcaption>Дуга Coulter: дотична до швидкості, проходить через ціль. Синя стрілка — уставка швидкості pure pursuit для порівняння.</figcaption>
+</figure>
+</div>
+<p>Щоб летіти по дузі з кривиною <span class="math inline">\(\kappa\)</span> зі швидкістю <span class="math inline">\(V\)</span>, потрібне нормальне прискорення <span class="math inline">\(a_n = V^2\kappa\)</span>:</p>
+<p><span class="math display">\[
+\boxed{a_n = \frac{2V^2\sin\eta}{\max(R, R_{min})}, \qquad a_t = k_v\,(V_{cmd} - V),
+\qquad \mathbf a_{sp} = a_t\,\mathbf u + a_n\,\mathbf n}
+\]</span></p>
+<p>Апарат перебуває в режимі acceleration. <span class="math inline">\(R_{min} = 30\)</span> м обмежує коефіцієнт поблизу цілі, інакше при <span class="math inline">\(R \to 0\)</span> він зростав би без меж. Кутова швидкість повороту</p>
+<p><span class="math display">\[
+\omega = \frac{a_n}{V} = \frac{2V}{R}\sin\eta .
+\]</span></p>
+<p>Обидві реалізації дають <span class="math inline">\(\omega = K\sin\eta\)</span>, але з різним коефіцієнтом: <span class="math inline">\(k_v\)</span> проти <span class="math inline">\(2V/R\)</span>. Вони рівні на дальності <span class="math inline">\(R^* = 2V/k_v\)</span> (40 м при <span class="math inline">\(V = 20\)</span> м/с, 60 м при <span class="math inline">\(V = 30\)</span> м/с). <strong>Далі за <span class="math inline">\(R^*\)</span> дуга повертає повільніше</strong>, ніж уставка швидкості, <strong>ближче — різкіше</strong>.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/08_turn_rate.png" class="img-fluid figure-img"></p>
+<figcaption>Темп повороту на одиницю <span class="math inline">\(\sin\eta\)</span> для двох реалізацій pure pursuit. Кружечки позначають <span class="math inline">\(R^* = 2V/k_v\)</span>. Ліворуч від <span class="math inline">\(R_{min}\)</span> коефіцієнт дуги обмежений.</figcaption>
+</figure>
+</div>
+<p>Звідси прогноз: на початку погоні (<span class="math inline">\(R \approx 280\)</span> м) дуга має коефіцієнт у 7–9 разів менший і довго летить майже прямо. Коли апарат наближається, коефіцієнт зростає, апарат повертає на ціль, яка тим часом зміщується, і <strong>проскакує</strong> її висоту.</p>
+</section>
+</section>
+<section id="пропорційне-наведення" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Пропорційне наведення</h1>
+<p><strong>Ідея.</strong> Моряки здавна знають правило: якщо пеленг на інше судно не змінюється, а відстань зменшується, судна зіткнуться. Справді, якщо лінія візування не обертається (<span class="math inline">\(\dot\lambda = 0\)</span>), то відносна швидкість спрямована точно вздовж <span class="math inline">\(-\mathbf r\)</span>, і ціль просто наближається по прямій. Пропорційне наведення повертає апарат так, щоб <span class="math inline">\(\dot\lambda\)</span> зникла:</p>
+<p><span class="math display">\[
+\boxed{a_n = N\,V\,\dot\lambda}, \qquad a_t = k_v\,(V_{cmd} - V), \qquad
+\mathbf a_{sp} = a_t\,\mathbf u + a_n\,\mathbf n,
+\]</span></p>
+<p>де <span class="math inline">\(\lambda = \operatorname{atan2}(r_z, r_x)\)</span> — кут лінії візування, а <span class="math inline">\(N\)</span> — <strong>навігаційна стала</strong>, зазвичай 3–5 (у нас <span class="math inline">\(N = 3\)</span>). Апарат перебуває в режимі acceleration, як і у варіанті дугою.</p>
+<p><strong>Звідки взяти <span class="math inline">\(\dot\lambda\)</span>.</strong> Продиференціюємо <span class="math inline">\(\lambda = \operatorname{atan2}(r_z, r_x)\)</span>:</p>
+<p><span class="math display">\[
+\dot\lambda = \frac{r_x \dot r_z - r_z \dot r_x}{R^2} = \frac{\mathbf r \times \dot{\mathbf r}}{R^2},
+\qquad \dot{\mathbf r} = \mathbf v_T - \mathbf v .
+\]</span></p>
+<p>У симуляторі швидкість цілі відома, тож <span class="math inline">\(\dot\lambda\)</span> рахуємо точно. На справжній ракеті <span class="math inline">\(\dot\lambda\)</span> вимірює гіростабілізована головка самонаведення, а з камерою його можна оцінити, диференціюючи напрям на ціль у часі (з фільтром, розділи 4–5).</p>
+<p><strong>Чому <span class="math inline">\(N &gt; 1\)</span>.</strong> Якщо апарат повертає з тією самою кутовою швидкістю, що й лінія візування (<span class="math inline">\(\omega = \dot\lambda\)</span>, тобто <span class="math inline">\(N = 1\)</span>), то кут між ними не змінюється і помилка ніколи не зникає. При <span class="math inline">\(N &gt; 1\)</span> апарат повертає швидше за лінію візування і виходить на курс зустрічі. Лінійна теорія наведення дає точніший результат: щоб виправити початкову похибку курсу, PN потребує прискорення, пропорційного <span class="math inline">\((1 - t/t_f)^{N-2}\)</span>, де <span class="math inline">\(t_f\)</span> — момент зустрічі. При <span class="math inline">\(N &gt; 2\)</span> воно спадає до нуля під кінець, при <span class="math inline">\(N = 2\)</span> лишається сталим, а при <span class="math inline">\(N &lt; 2\)</span> зростає без меж. Тому беруть <span class="math inline">\(N = 3\)</span>–5.</p>
+<p><strong>Чим PN відрізняється від переслідування.</strong></p>
+<ul>
+<li>PN <strong>випереджає</strong> ціль: швидкість спрямована не на ціль, а в точку зустрічі попереду. Тому <span class="math inline">\(\eta \ne 0\)</span> навіть в усталеному режимі.</li>
+<li>PN реагує лише на <strong>обертання</strong> лінії візування, а не на її напрямок. Будь-який напрямок, що не обертається, для PN «правильний».</li>
+<li>Тому PN — закон <strong>перехоплення</strong>. Якщо апарат летить зі швидкістю цілі (немає зближення), то <span class="math inline">\(\dot{\mathbf r} = 0\)</span>, <span class="math inline">\(\dot\lambda = 0\)</span>, і PN не робить нічого, хоч би де була ціль. Під час супроводу на <span class="math inline">\(R_s\)</span> апарат застигне з тим пеленгом, на якому закінчилося зближення:</li>
+</ul>
+<p><span class="math display">\[
+\Delta h \approx -R_s\sin\lambda_{end}.
+\]</span></p>
+</section>
+<section id="sec-sim" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Симуляція</h1>
+<p>Сценарій у <a href="../5.pursuit.py"><code>5.pursuit.py</code></a>: ціль на висоті 150 м летить зі швидкістю 20 м/с, <span class="math inline">\(V_{max} = 30\)</span> м/с. Поворот на <span class="math inline">\(90^\circ\)</span> триває з 11.2 до 13.2 с. Після нього уставка швидкості зростає з 15 до 30 м/с з темпом 1 м/с², як у розділі 7.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="figures/08_pursuit.png" class="img-fluid figure-img"></p>
+<figcaption>Погоня за ціллю на висоті 150 м чотирма законами. Сірим позначено зліт і поворот. Вертикальний масштаб траєкторії розтягнуто. Внизу: <span class="math inline">\(\eta\)</span> — кут від швидкості до цілі, <span class="math inline">\(\varepsilon\)</span> — кут від поздовжньої осі до цілі (від’ємний — ціль вище).</figcaption>
+</figure>
+</div>
+<p><strong>Відрив.</strong> Поки апарат розганяється, ціль ще віддаляється: дальність зростає до 293 м о <span class="math inline">\(t \approx 19\)</span> с. Апарат досягає 30 м/с о <span class="math inline">\(t \approx 31\)</span> с. Далі він наближається зі швидкістю 10 м/с.</p>
+<p><strong>Пряме наведення</strong> (зелений). Контур кута за пів секунди наводить вісь на ціль: <span class="math inline">\(\varepsilon \approx 0\)</span> уже з <span class="math inline">\(t \approx 14\)</span> с і до кінця. Зате <span class="math inline">\(\eta\)</span> весь час дорівнює <span class="math inline">\(-\alpha\)</span>: о <span class="math inline">\(t = 30\)</span> с <span class="math inline">\(\eta = -0.98^\circ\)</span> при <span class="math inline">\(\alpha = 1.01^\circ\)</span>. Траєкторія йде нижче лінії візування, тому апарат набирає висоту найповільніше з трьох. Наприкінці він тримає <span class="math inline">\(R = 30\)</span> м і летить на <strong>1.19 м нижче цілі</strong>: <span class="math inline">\(30 \cdot \sin 2.3^\circ = 1.2\)</span> м, як і передбачає формула.</p>
+<p><strong>Pure pursuit</strong> (синій). Тепер швидкість дивиться на ціль, а вісь — вище неї, тому <span class="math inline">\(\varepsilon \approx +\alpha\)</span> (ціль нижче осі). Невеликий додатний <span class="math inline">\(\eta \approx 1.4^\circ\)</span> на розгоні має просту причину: вертикальна складова <span class="math inline">\(\mathbf v_{sp}\)</span> виконується швидше, ніж розгін по горизонталі, тож траєкторія трохи крутіша за лінію візування. Апарат виходить на 150 м о <span class="math inline">\(t = 34\)</span> с з перельотом 1.2 м і наприкінці летить точно на висоті цілі.</p>
+<p><strong>Pure pursuit дугою</strong> (помаранчевий). На дальності ~280 м дуга повертає у 7–9 разів слабше, тож <span class="math inline">\(\eta\)</span> зменшується до нуля лише через ~14 с. Далі кут змінює знак до <span class="math inline">\(+4^\circ\)</span>: апарат проскочив висоту цілі, піднявшись до 157.4 м (перельот 7.4 м). Коливання затухає до <span class="math inline">\(t \approx 60\)</span> с. Наприкінці апарат, як і в pure pursuit, точно на висоті цілі.</p>
+<p><strong>Пропорційне наведення</strong> (червоний). Траєкторія найпологіша з чотирьох: апарат не цілиться у ціль, а прямує до точки зустрічі далеко попереду, яка на тій самій висоті, але набагато далі. Тому <span class="math inline">\(\eta\)</span> від <span class="math inline">\(-5^\circ\)</span> до <span class="math inline">\(-6^\circ\)</span> весь час: швидкість спрямована нижче лінії візування, тобто ціль вище траєкторії. Перельоту немає, а потрібне нормальне прискорення найменше (до 0.09 м/с², як і в прямому наведенні). Траєкторія не ідеально пряма, бо власна швидкість апарата змінюється (15 → 30 → 20 м/с), і точка зустрічі рухається. Наприкінці зближення зупиняється, лінія візування перестає обертатися, і апарат застигає на <strong>2.98 м нижче цілі</strong>: це <span class="math inline">\(30 \cdot \sin 5.7^\circ\)</span>, де <span class="math inline">\(5.7^\circ\)</span> — кут лінії візування в цей момент.</p>
+<p><strong>Дальність.</strong> Криві <span class="math inline">\(R(t)\)</span> для всіх чотирьох законів <strong>збігаються</strong>: <span class="math inline">\(R \le 35\)</span> м о <span class="math inline">\(t \approx 58\)</span> с. Під час погоні ззаду кути малі, тому <span class="math inline">\(\dot R \approx V_T - V\)</span> майже не залежить від напрямку, а закон швидкості однаковий.</p>
+<section id="інші-сценарії" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="інші-сценарії"><span class="header-section-number">7.1</span> Інші сценарії</h2>
+<p>Ті самі прогони з іншими параметрами (<code>python3 5.pursuit.py --target-dir … --target-x … --target-height … --target-speed … --cruise-speed …</code>). «Наздогнав» означає <span class="math inline">\(R \le 35\)</span> м. Перельот рахуємо по висоті, в бік від висоти апарата на початку наведення (114.8 м). <span class="math inline">\(\Delta h = h - h_T\)</span> — різниця висот наприкінці прогону (90 с). Порядок у кожній клітинці: пряме наведення / pure pursuit / дугою / PN.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>ціль</th>
+<th><span class="math inline">\(V_{max}\)</span>, м/с</th>
+<th>наздогнав, с</th>
+<th>перельот, м</th>
+<th><span class="math inline">\(\Delta h\)</span> наприкінці, м</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>150 м, 20 м/с</td>
+<td>30</td>
+<td>58.2 / 58.3 / 58.2 / 58.1</td>
+<td>0.0 / 1.2 / 7.4 / 0.0</td>
+<td>−1.19 / 0.00 / 0.00 / −2.98</td>
+</tr>
+<tr class="even">
+<td>200 м, 20 м/с</td>
+<td>30</td>
+<td>58.7 / 59.0 / 58.6 / 57.5</td>
+<td>0.0 / 2.6 / 12.2 / 0.0</td>
+<td>−1.19 / 0.00 / 0.00 / −8.80</td>
+</tr>
+<tr class="odd">
+<td>100 м, 20 м/с</td>
+<td>30</td>
+<td>58.2 / 58.1 / 58.1 / 57.9</td>
+<td>2.9 / 0.5 / 2.3 / 0.0</td>
+<td>−1.19 / 0.00 / 0.00 / +3.18</td>
+</tr>
+<tr class="even">
+<td>60 м, 20 м/с</td>
+<td>30</td>
+<td>58.6 / 58.5 / 58.4 / 57.2</td>
+<td>1.7 / 1.7 / 6.0 / 0.0</td>
+<td>−1.19 / 0.00 / 0.00 / +8.02</td>
+</tr>
+<tr class="odd">
+<td>150 м, 15 м/с</td>
+<td>30</td>
+<td>43.6 / 43.7 / 43.7 / 43.3</td>
+<td>0.0 / 2.0 / 2.9 / 0.0</td>
+<td>−2.12 / 0.00 / 0.00 / −5.04</td>
+</tr>
+<tr class="even">
+<td>150 м, 25 м/с</td>
+<td>30</td>
+<td>— (за 90 с <span class="math inline">\(R = 85\)</span> м)</td>
+<td>0.0 / 0.2 / 13.1 / 0.0</td>
+<td>−1.79 / 0.00 / −1.67 / −5.50</td>
+</tr>
+<tr class="odd">
+<td>150 м, 20 м/с</td>
+<td>20</td>
+<td>— (<span class="math inline">\(R = 293\)</span> м весь час)</td>
+<td>0.0 / 0.0 / 9.8 / 0.0</td>
+<td>−11.74 / −0.03 / +5.25 / −28.93</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Час перехоплення задає <strong>закон швидкості</strong>, а не закон напрямку.</li>
+<li>Пряме наведення не проскакує висоту цілі, коли піднімається до неї: вісь на ціль, а траєкторія нижче. Зате воно <strong>завжди</strong> закінчує нижче цілі на <span class="math inline">\(R\sin\alpha\)</span>. На 15 м/с кут атаки більший (<span class="math inline">\(4.1^\circ\)</span>), і <span class="math inline">\(\Delta h\)</span> зростає до 2.1 м. Якщо ціль не наздогнати (<span class="math inline">\(R = 292\)</span> м), <span class="math inline">\(\Delta h\)</span> досягає 11.7 м. У рядку «100 м» апарат знижується до цілі, тож перельот 2.9 м — це та сама <span class="math inline">\(\Delta h\)</span> плюс трохи інерції.</li>
+<li>Pure pursuit дугою проскакує в 1.5–6 разів більше, ніж уставка швидкості, і тим більше, чим більша різниця висот. Коли ціль не наздогнати, дуга повертає так повільно, що за 90 с не встигає вийти на висоту цілі.</li>
+<li>PN ніколи не проскакує, але закінчує тим далі від висоти цілі, чим більша була початкова різниця висот: −8.8 м для цілі на 200 м, +8.0 м для цілі на 60 м. Він перехоплює точку, а не тримає позицію.</li>
+<li>При <span class="math inline">\(V_{max} = V_T\)</span> дальність не змінюється, як і передбачає <span class="math inline">\(\dot R \approx V_T - V\)</span>. Pure pursuit усе одно виходить на висоту цілі, пряме наведення лишається нижче на <span class="math inline">\(R\sin\alpha = 11.7\)</span> м, а PN не набирає висоту взагалі: немає зближення — немає обертання лінії візування.</li>
+</ul>
+</section>
+</section>
+<section id="у-веб-симуляторі" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> У веб-симуляторі</h1>
+<ol type="1">
+<li>Виберіть <strong>Tailsitter</strong> (або <kbd>V</kbd>).</li>
+<li>У списку <strong>Навігація після зльоту</strong> виберіть з групи «Рухома ціль» <strong>Пряме наведення: вісь на ціль</strong>, <strong>Pure pursuit: швидкість на ціль</strong> або <strong>Pure pursuit дугою (Coulter)</strong> або <strong>Пропорційне наведення</strong>. З’являться список <strong>Напрямок польоту цілі</strong> і повзунки <strong>Початкове положення цілі x</strong> (0–1500 м), <strong>Висота цілі</strong> (60–200 м) і <strong>Швидкість цілі</strong> (15–28 м/с). Ціль, що летить уздовж <span class="math inline">\(-x\)</span>, летить назустріч апарату. Плоский tailsitter не може розвернутися, тому, коли ціль опиняється позаду траєкторії (<span class="math inline">\(|\eta| &gt; 90^\circ\)</span>), наведення закінчується і апарат летить горизонтально на висоті прольоту. Ціль має стартувати досить далеко (від ~400 м), щоб не пролетіти над апаратом ще до кінця зльоту. Цей режим — <strong>демонстрація насичення PN</strong>: на початку лінія візування обертається повільно, і PN майже не повертає; під кінець <span class="math inline">\(\dot\lambda\)</span> зростає як <span class="math inline">\(1/R^2\)</span>, команда <span class="math inline">\(a_n = NV\dot\lambda\)</span> упирається в обмеження <span class="math inline">\(a_{max} = 4\)</span> м/с², і PN уже не встигає погасити обертання лінії візування.</li>
+<li>Поставте <strong>Крейсерську швидкість після зльоту</strong> більшою за швидкість цілі. Це <span class="math inline">\(V_{max}\)</span>. Якщо вона не більша, рядок стану попередить, що ціль не наздогнати.</li>
+<li>Натисніть <strong>Зліт до 100 м і перехід на 90°</strong>. Нові значення повзунків діють з наступного запуску.</li>
+</ol>
+<p>Під час погоні стрілка з’єднує апарат із ціллю (лінія візування). У прямому наведенні пунктиром показано задане положення корпусу (режим stab), у pure pursuit — стрілку уставки <span class="math inline">\(\mathbf v_{sp}\)</span>, у варіанті дугою — уставку <span class="math inline">\(\mathbf a_{sp}\)</span>. На панелі «Стан» видно <span class="math inline">\(\Delta x\)</span>, <span class="math inline">\(\Delta z\)</span>, дальність <span class="math inline">\(R\)</span>, кут <span class="math inline">\(\eta\)</span> і кут атаки <span class="math inline">\(\alpha\)</span>. У прямому наведенні порівняйте <span class="math inline">\(\eta\)</span> з <span class="math inline">\(\alpha\)</span>, а <span class="math inline">\(\Delta z\)</span> наприкінці — з <span class="math inline">\(R\sin\alpha\)</span>.</p>
+</section>
+<section id="що-ми-спростили" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Що ми спростили</h1>
+<ul>
+<li><strong>Ціль відома точно.</strong> Ми беремо її положення з симулятора. Насправді його вимірює камера (<a href="06_camera_pose.html">розділ 6</a>) або радар із шумом і затримкою, а згладжує фільтр (<a href="04_kalman_filter.html">розділи 4–5</a>). Шум у <span class="math inline">\(\mathbf r\)</span> найсильніше розгойдує варіант дугою поблизу цілі, де коефіцієнт <span class="math inline">\(2V/R\)</span> найбільший.</li>
+<li><strong>Ціль не маневрує.</strong> Усі закони реагують лише на те, де ціль <strong>зараз</strong>, і не враховують, куди вона летить. Проти цілі, що маневрує, вони відстають.</li>
+<li><strong>Погоня лише ззаду.</strong> Методи переслідування з часом виводять апарат у хвіст цілі. Перевага PN по-справжньому видна при перехопленні з боку чи назустріч, де переслідування змушує апарат різко повертати під кінець, а PN летить майже прямо. У 2D з ціллю попереду цього не видно.</li>
+<li><strong><span class="math inline">\(\dot\lambda\)</span> відома точно.</strong> Справжня головка самонаведення вимірює її з шумом, а PN множить цей шум на <span class="math inline">\(NV\)</span>.</li>
+<li><strong>2D.</strong> У 3D кути <span class="math inline">\(\eta\)</span> і <span class="math inline">\(\varepsilon\)</span> мають дві складові: у площині тангажу і в площині рискання. Окрім кута атаки, з’являється кут ковзання.</li>
+</ul>
+</section>
+<section id="підсумок" class="level1" data-number="10">
+<h1 data-number="10"><span class="header-section-number">10</span> Підсумок</h1>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>пряме наведення</th>
+<th>pure pursuit</th>
+<th>pure pursuit дугою</th>
+<th>PN</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>на ціль спрямовано</td>
+<td>поздовжню вісь</td>
+<td>вектор швидкості</td>
+<td>вектор швидкості</td>
+<td>нічого: <span class="math inline">\(\dot\lambda \to 0\)</span></td>
+</tr>
+<tr class="even">
+<td>що задає</td>
+<td><span class="math inline">\(\theta_{sp}\)</span>, тяга</td>
+<td><span class="math inline">\(\mathbf v_{sp} = V_{cmd}\,\mathbf r/R\)</span></td>
+<td><span class="math inline">\(a_n = 2V^2\sin\eta/R\)</span></td>
+<td><span class="math inline">\(a_n = NV\dot\lambda\)</span></td>
+</tr>
+<tr class="odd">
+<td>режим каскаду</td>
+<td>stab</td>
+<td>velocity</td>
+<td>acceleration</td>
+<td>acceleration</td>
+</tr>
+<tr class="even">
+<td>усталений режим</td>
+<td><span class="math inline">\(\varepsilon = 0\)</span>, <span class="math inline">\(\eta = -\alpha\)</span></td>
+<td><span class="math inline">\(\eta = 0\)</span></td>
+<td><span class="math inline">\(\eta = 0\)</span></td>
+<td><span class="math inline">\(\dot\lambda = 0\)</span>, <span class="math inline">\(\eta \ne 0\)</span></td>
+</tr>
+<tr class="odd">
+<td>висота в супроводі</td>
+<td>нижче на <span class="math inline">\(R\sin\alpha\)</span></td>
+<td>висота цілі</td>
+<td>висота цілі</td>
+<td>пеленг кінця зближення</td>
+</tr>
+<tr class="even">
+<td>перельот</td>
+<td>немає</td>
+<td>малий</td>
+<td>великий</td>
+<td>немає</td>
+</tr>
+<tr class="odd">
+<td>що треба вимірювати</td>
+<td>напрям на ціль відносно корпусу</td>
+<td>ще й напрямок швидкості</td>
+<td>ще й напрямок швидкості</td>
+<td>швидкість обертання лінії візування</td>
+</tr>
+<tr class="even">
+<td>час перехоплення</td>
+<td>задає закон швидкості</td>
+<td>той самий</td>
+<td>той самий</td>
+<td>той самий</td>
+</tr>
+</tbody>
+</table>
+<p>Головна думка: <strong>методи переслідування відрізняються тим, що саме спрямовують на ціль, а PN не спрямовує нічого — він гасить обертання лінії візування і тому летить до точки зустрічі, а не до цілі</strong>. Для апарата з крилом вісь і швидкість розходяться на кут атаки, тому пряме наведення летить трохи нижче цілі, а pure pursuit — точно на неї. Один і той самий метод можна реалізувати по-різному (уставкою швидкості чи кривиною дуги), і це змінює, як різко апарат повертає на різній дальності.</p>
+</section>
+<section id="вправи" class="level1" data-number="11">
+<h1 data-number="11"><span class="header-section-number">11</span> Вправи</h1>
+<ol type="1">
+<li>Виведіть <span class="math inline">\(\theta_{sp} = \operatorname{atan2}(-r_x, -r_z)\)</span> з умови <span class="math inline">\(\mathbf b = \mathbf r/R\)</span>. Що дасть формула для цілі точно над апаратом?</li>
+<li>Покажіть, що в прямому наведенні в усталеному супроводі <span class="math inline">\(\Delta h = R_s\sin\alpha_{trim}\)</span>. Знайдіть <span class="math inline">\(\alpha_{trim}\)</span> для 25 м/с з графіка балансування розділу 7 і перевірте симуляцією (<code>--target-speed 25</code>, збільште <code>T_SIM</code>).</li>
+<li>Виведіть <span class="math inline">\(\rho = R/(2\sin\eta)\)</span> з геометрії рисунка дуги: проведіть радіуси до апарата і до цілі і знайдіть кути рівнобедреного трикутника.</li>
+<li>Покажіть, що для pure pursuit нормальна складова <span class="math inline">\(k_v(\mathbf v_{sp} - \mathbf v)\)</span> дорівнює <span class="math inline">\(k_v V_{cmd}\sin\eta\)</span>, а тангенціальна <span class="math inline">\(k_v(V_{cmd}\cos\eta - V)\)</span>. Що буде з розгоном, якщо <span class="math inline">\(\eta = 90^\circ\)</span>?</li>
+<li>Виправте пряме наведення: спрямуйте вісь не на ціль, а вище на <span class="math inline">\(\alpha\)</span> (кут атаки є в <code>aircraft.alpha</code>). На який метод перетвориться закон? Чи зникне <span class="math inline">\(\Delta h\)</span>?</li>
+<li>Збільште <span class="math inline">\(k_v\)</span> (<code>k_p_v</code>) до 2. Як зміниться <span class="math inline">\(R^*\)</span>? Повторіть прогін для цілі на 200 м і порівняйте переліт двох реалізацій pure pursuit.</li>
+<li>Змініть навігаційну сталу <code>N_PN</code> на 1, 2 і 5. Як змінюються траєкторія PN і кінцевий <span class="math inline">\(\Delta h\)</span>? Чому при <span class="math inline">\(N = 1\)</span> апарат не виходить на курс зустрічі?</li>
+<li>Замість точного <span class="math inline">\(\dot{\mathbf r}\)</span> оцініть <span class="math inline">\(\dot\lambda\)</span> різницею <span class="math inline">\(\lambda\)</span> між кроками і додайте до <span class="math inline">\(\lambda\)</span> шум <span class="math inline">\(0.2^\circ\)</span>. Що стало з <span class="math inline">\(a_n\)</span>? Додайте фільтр першого порядку і порівняйте.</li>
+<li>Приберіть кінцеву похибку PN: додайте до <span class="math inline">\(a_n\)</span> складову pure pursuit <span class="math inline">\(K\,V\sin\eta\)</span> з малим <span class="math inline">\(K\)</span>. Чому вона майже не заважає перехопленню, але виводить апарат на висоту цілі в супроводі?</li>
+</ol>
+</section>
+
+</main>
+<!-- /main column -->
+<canvas id="chapter-ink-canvas" aria-hidden="true"></canvas>
+<div id="chapter-ink-toolbar" role="group" aria-label="Рукописні позначки" hidden="">
+  <div id="chapter-ink-tools" role="group" aria-label="Інструменти малювання" hidden="">
+    <button type="button" data-ink-color="" aria-keyshortcuts="R">Чорний [R]</button>
+    <button type="button" data-ink-eraser="" aria-pressed="false" aria-keyshortcuts="E">Гумка [E]</button>
+    <button type="button" data-ink-undo="" aria-keyshortcuts="Control+Z Meta+Z" title="Ctrl+Z / ⌘Z">Скасувати</button>
+    <button type="button" data-ink-redo="" aria-keyshortcuts="Control+Shift+Z Control+Y Meta+Shift+Z" title="Ctrl+Shift+Z / Ctrl+Y / ⇧⌘Z">Повторити</button>
+    <button type="button" data-ink-clear="">Очистити</button>
+  </div>
+  <button type="button" data-ink-toggle="" aria-pressed="false" aria-keyshortcuts="C">Перо [C]</button>
+</div>
+<script src="chapter-ink.js" defer=""></script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

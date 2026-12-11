@@ -3,6 +3,7 @@
 // World frame is NED (x right, z down), so screen y follows z directly.
 
 import { STRIPE, stripeAt, IMAGE_WIDTH, project } from './vision.js';
+import { RADAR } from './radar.js';
 
 const DEFAULT_MAX_PX_PER_M = 40;
 const MIN_VIEW_HEIGHT_M = 16; // zoom out on short screens so ~16 m fit vertically
@@ -25,6 +26,7 @@ export class Renderer {
 		this.ctx = canvas.getContext('2d');
 		this.followAircraft();
 		this.zoom = 1;
+		this.showRadar = true;
 		this.readColors();
 		const media = window.matchMedia('(prefers-color-scheme: dark)');
 		media.addEventListener('change', () => this.readColors());
@@ -60,6 +62,8 @@ export class Renderer {
 			ground: v('--sim-ground'),
 			groundLine: v('--sim-ground-line'),
 			trail: v('--sim-trail'),
+			target: v('--sim-target'),
+			targetVector: v('--sim-target-vector'),
 			body: v('--sim-body'),
 			nose: v('--sim-nose'),
 			thrust: v('--sim-thrust'),
@@ -104,6 +108,15 @@ export class Renderer {
 		this.cam.z += (target.z - this.cam.z) * CAMERA_LAG;
 	}
 
+	frameOverview(left, right, ceiling, topMargin) {
+		const side = Math.min(48, this.w * 0.15);
+		const top = Math.min(topMargin, this.h * 0.45);
+		const bottom = Math.min(GROUND_MARGIN, this.h * 0.2);
+		const fit = Math.min((this.w - 2 * side) / (right - left), (this.h - top - bottom) / -ceiling);
+		this.ppm = Math.min(this.ppm, fit * this.zoom);
+		this.cam = { x: (left + right) / 2, z: ceiling / 2 + (bottom - top) / (2 * this.ppm) };
+	}
+
 	toScreen(x, z) {
 		return [this.w / 2 + (x - this.cam.x) * this.ppm, this.h / 2 + (z - this.cam.z) * this.ppm];
 	}
@@ -117,10 +130,29 @@ export class Renderer {
 	draw(world, camera = null) {
 		this.resize();
 		if (this.w === 0 || this.h === 0) return;
+		const q = world.quad;
+		const target = world.target;
+		const route = world.lessonRoute;
+		if (this.following) {
+			const topMargin = camera ? TOP_MARGIN_IMAGE : TOP_MARGIN;
+			if (target) {
+				// Chasing: the window slides with the pair instead of growing from x = 0
+				const left = world.isPursuit ? Math.min(q.x, target.x) - 50 : Math.min(0, q.x, target.startX);
+				this.frameOverview(left, Math.max(q.x, target.x),
+					Math.min(q.z, target.z), topMargin);
+			} else if (route) {
+				this.frameOverview(Math.min(q.x, route[0][0]), Math.max(q.x, route.at(-1)[0]),
+					Math.min(q.z, ...route.map(([, z]) => z)), topMargin);
+			} else {
+				this.updateCamera(q, topMargin);
+			}
+			this.followPpm = this.ppm / this.zoom;
+		} else {
+			// Preserve the scale at which the pilot started panning, including on mode changes.
+			this.ppm = this.followPpm * this.zoom;
+		}
 		this.gridStep = 1;
 		while (this.gridStep * this.ppm < 12) this.gridStep *= 5;
-		const q = world.quad;
-		if (this.following) this.updateCamera(q, camera ? TOP_MARGIN_IMAGE : TOP_MARGIN);
 		const ctx = this.ctx;
 		ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 		ctx.fillStyle = this.colors.sky;
@@ -129,7 +161,10 @@ export class Renderer {
 		this.drawGround();
 		if (camera) this.drawStripes();
 		this.drawXLabels();
+		if (route) this.drawLessonRoute(route, world.pitchRamp.routePoint);
 		this.drawTrail(world.trail);
+		if (target) this.drawTarget(q, target);
+		if (this.showRadar && world.radarActive) this.drawRadar(world.radar);
 		if (camera) this.drawFov(q, camera);
 		this.drawSetpoint(q);
 		this.drawDrone(q);
@@ -206,6 +241,42 @@ export class Renderer {
 			if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
 		});
 		ctx.stroke();
+	}
+
+	drawTarget(q, target) {
+		const ctx = this.ctx;
+		const [start, y] = this.toScreen(target.startX, target.z);
+		const [x] = this.toScreen(target.x, target.z);
+		ctx.strokeStyle = this.colors.target;
+		ctx.lineWidth = 2;
+		ctx.setLineDash([5, 4]);
+		ctx.beginPath(); ctx.moveTo(start, y); ctx.lineTo(x, y); ctx.stroke();
+		ctx.setLineDash([]);
+		this.arrow(q.x, q.z, target.x, target.z, this.colors.targetVector, 2);
+		ctx.strokeStyle = ctx.fillStyle = this.colors.target;
+		ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.stroke();
+		ctx.font = '12px system-ui, sans-serif';
+		ctx.textAlign = 'right';
+		ctx.fillText('Ціль', x - 8, y - 8);
+		ctx.textAlign = 'start';
+	}
+
+	drawLessonRoute(route, point) {
+		const ctx = this.ctx;
+		const waypoints = route.map(([x, z]) => this.toScreen(x, z));
+		ctx.strokeStyle = ctx.fillStyle = this.colors.setpoint;
+		ctx.lineWidth = 1.5;
+		ctx.setLineDash([5, 4]);
+		ctx.beginPath();
+		ctx.moveTo(...waypoints[0]);
+		for (const waypoint of waypoints.slice(1)) ctx.lineTo(...waypoint);
+		ctx.stroke();
+		ctx.setLineDash([]);
+		for (const [x, y] of waypoints) ctx.fillRect(x - 2, y - 2, 4, 4);
+		if (point) {
+			const [x, y] = this.toScreen(...point);
+			ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.stroke();
+		}
 	}
 
 	drawSetpoint(q) {
@@ -388,14 +459,8 @@ export class Renderer {
 		ctx.fillStyle = this.colors.ghost;
 
 		if (camera.cov) {
-			const [[a, b], [, d]] = [camera.cov[0].slice(0, 2), camera.cov[1].slice(0, 2)];
-			const tr = (a + d) / 2, det = Math.sqrt(((a - d) / 2) ** 2 + b * b);
-			const l1 = tr + det, l2 = Math.max(tr - det, 0);
-			const angle = Math.atan2(l1 - a, b || 1e-12);
-			const [cx, cz] = this.toScreen(x, z);
 			ctx.lineWidth = 1;
-			ctx.beginPath();
-			ctx.ellipse(cx, cz, Math.max(2 * Math.sqrt(l1) * this.ppm, 1), Math.max(2 * Math.sqrt(l2) * this.ppm, 1), angle, 0, 2 * Math.PI);
+			this.ellipsePath(x, z, camera.cov);
 			ctx.stroke();
 		}
 
@@ -406,6 +471,53 @@ export class Renderer {
 		ctx.beginPath(); ctx.moveTo(lx, lz); ctx.lineTo(rx, rz); ctx.stroke();
 		ctx.setLineDash([]);
 		ctx.beginPath(); ctx.arc(rx, rz, 3.5, 0, 2 * Math.PI); ctx.fill();
+	}
+
+	// Path of the k-sigma ellipse of the 2x2 (x, z) block of cov, centred at (x, z)
+	ellipsePath(x, z, cov, k = 2) {
+		const [[a, b], [, d]] = [cov[0].slice(0, 2), cov[1].slice(0, 2)];
+		const tr = (a + d) / 2, det = Math.sqrt(((a - d) / 2) ** 2 + b * b);
+		const l1 = tr + det, l2 = Math.max(tr - det, 0);
+		const angle = Math.atan2(l1 - a, b || 1e-12);
+		const [cx, cz] = this.toScreen(x, z);
+		this.ctx.beginPath();
+		this.ctx.ellipse(cx, cz, Math.max(k * Math.sqrt(l1) * this.ppm, 1), Math.max(k * Math.sqrt(l2) * this.ppm, 1),
+			angle, 0, 2 * Math.PI);
+	}
+
+	// Ground radar: station, beams to the last measurements and their 2-sigma ellipses
+	drawRadar(radar) {
+		const ctx = this.ctx;
+		const [rx, ry] = this.toScreen(RADAR.x, RADAR.z);
+		ctx.fillStyle = ctx.strokeStyle = this.colors.label;
+		ctx.lineWidth = 1.5;
+		ctx.beginPath(); ctx.moveTo(rx - 7, ry); ctx.lineTo(rx, ry - 12); ctx.lineTo(rx + 7, ry); ctx.closePath(); ctx.fill();
+		ctx.font = '11px system-ui, sans-serif';
+		ctx.textAlign = 'center';
+		ctx.fillText('Радар', rx, ry - 16);
+		ctx.textAlign = 'start';
+		const shown = [[radar.aircraft, this.colors.body], [radar.target, this.colors.target]];
+		for (const [m, color] of shown) {
+			if (!m) continue;
+			const [mx, my] = this.toScreen(m.x, m.z);
+			ctx.strokeStyle = this.colors.label;
+			ctx.lineWidth = 1;
+			ctx.globalAlpha = 0.5;
+			ctx.setLineDash([2, 4]);
+			ctx.beginPath(); ctx.moveTo(rx, ry - 12); ctx.lineTo(mx, my); ctx.stroke();
+			ctx.setLineDash([]);
+			ctx.fillStyle = ctx.strokeStyle = color;
+			ctx.globalAlpha = 0.15;
+			this.ellipsePath(m.x, m.z, m.cov);
+			ctx.fill();
+			ctx.globalAlpha = 1;
+			ctx.lineWidth = 1.5;
+			ctx.stroke();
+			ctx.beginPath();
+			ctx.moveTo(mx - 4, my - 4); ctx.lineTo(mx + 4, my + 4);
+			ctx.moveTo(mx - 4, my + 4); ctx.lineTo(mx + 4, my - 4);
+			ctx.stroke();
+		}
 	}
 
 	arrow(x0, z0, x1, z1, color, width) {

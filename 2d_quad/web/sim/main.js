@@ -1,7 +1,7 @@
 // UI glue: keyboard, touch pad, mode buttons, readouts, animation loop.
 
 import { MODES } from './quad2d.js';
-import { World, VEHICLES, TRANSITION_SPEED } from './world.js';
+import { World, VEHICLES, TRANSITION_SPEED, MAX_PITCH_RAMP_SPEED, PURSUIT_TARGET } from './world.js';
 import { Renderer, ImageView } from './render.js';
 import { Camera } from './vision.js';
 
@@ -42,7 +42,19 @@ const KEY_DIRS = {
 const PITCH_RAMP_STATUS = {
 	climb: 'Вертикальний набір висоти',
 	ramp: 'Поворот на 90° за 2 с',
-	cruise: 'Утримання висоти 100 м і швидкості 15 м/с',
+	cruise: 'Утримання висоти 100 м',
+};
+
+const ROUTE_STATUS = {
+	waypoint: 'Політ до наступної точки маршруту',
+	'pure-pursuit': 'Політ за маршрутом з випередженням',
+};
+
+const PURSUIT_STATUS = {
+	'target-direct': 'Пряме наведення: поздовжня вісь на ціль, швидкість відстає на кут атаки',
+	'target-pure': 'Pure pursuit: вектор швидкості на ціль',
+	'target-arc': 'Pure pursuit дугою: a = 2V² sin η / R',
+	'target-pn': 'Пропорційне наведення: a = 3V·dλ/dt, лінія візування не обертається',
 };
 
 const params = new URLSearchParams(location.search);
@@ -167,6 +179,23 @@ function resetAll() {
 // --- camera controls ---
 const $ = (id) => document.getElementById(id);
 
+$('pitch-ramp-guidance').value = world.pitchRampGuidance;
+$('target-direction').value = String(world.targetDirection);
+$('target-direction').addEventListener('change', (e) => {
+	world.targetDirection = Number(e.target.value);
+	e.target.blur();
+});
+
+function showTargetSliders() {
+	const targetMode = world.pitchRampGuidance.startsWith('target-');
+	for (const el of document.querySelectorAll('.target-only')) el.hidden = !world.isTailsitter || !targetMode;
+}
+$('pitch-ramp-guidance').addEventListener('change', (e) => {
+	world.pitchRampGuidance = e.target.value;
+	showTargetSliders();
+	e.target.blur();
+});
+
 function setVision(on) {
 	visionOn = on;
 	$('vision-on').checked = on;
@@ -226,6 +255,24 @@ function bindSetting(id, get, set, format) {
 	show();
 	return show;
 }
+$('pitch-ramp-speed').min = TRANSITION_SPEED;
+$('pitch-ramp-speed').max = MAX_PITCH_RAMP_SPEED;
+bindSetting('pitch-ramp-speed', () => world.pitchRampCruiseSpeed,
+	(v) => world.setPitchRampCruiseSpeed(v), (v) => `${v} м/с`);
+for (const [id, lo, hi] of [['target-x', 'minStartX', 'maxStartX'], ['target-height', 'minHeight', 'maxHeight'],
+	['target-speed', 'minSpeed', 'maxSpeed']]) {
+	$(id).min = PURSUIT_TARGET[lo];
+	$(id).max = PURSUIT_TARGET[hi];
+}
+bindSetting('target-x', () => world.targetStartX, (v) => world.setTargetStartX(v), (v) => `${v} м`);
+bindSetting('target-height', () => world.targetHeight, (v) => world.setTargetHeight(v), (v) => `${v} м`);
+bindSetting('target-speed', () => world.targetSpeed, (v) => world.setTargetSpeed(v), (v) => `${v} м/с`);
+bindSetting('radar-sigma-r', () => world.radar.sigmaR, (v) => { world.radar.sigmaR = v; }, (v) => `${v} м`);
+bindSetting('radar-sigma-beta', () => world.radar.sigmaBetaDeg, (v) => { world.radar.sigmaBetaDeg = v; }, (v) => `${v.toFixed(2)}°`);
+$('radar-on').checked = renderer.showRadar;
+$('radar-on').addEventListener('change', (e) => { renderer.showRadar = e.target.checked; e.target.blur(); });
+$('radar-guidance').checked = world.radarGuidance;
+$('radar-guidance').addEventListener('change', (e) => { world.radarGuidance = e.target.checked; e.target.blur(); });
 bindSetting('wind', () => settings.wind, (v) => { settings.wind = v; }, (v) => v.toFixed(1));
 bindSetting('ki', () => settings.k_i_v, (v) => { settings.k_i_v = v; }, (v) => v.toFixed(2));
 const gainSliders = [
@@ -265,6 +312,7 @@ function showVehicle() {
 	for (const el of document.querySelectorAll('.ts-only')) el.hidden = !ts;
 	for (const el of document.querySelectorAll('.quad-only')) el.hidden = ts;
 	$('title').textContent = ts ? 'Плоский tailsitter' : 'Плоский квадрокоптер';
+	showTargetSliders();
 }
 showVehicle();
 
@@ -295,6 +343,18 @@ function updatePanel() {
 	$('r-t').textContent = fmt(world.t, 1) + ' с';
 	$('r-pos').textContent = `${fmt(q.x)}, ${fmt(q.z)} м`;
 	$('r-h').textContent = fmt(-q.z) + ' м';
+	const target = world.target;
+	$('target-vector-row').hidden = !target;
+	if (target) $('r-target-vector').textContent = `${fmt(target.x - q.x)}, ${fmt(target.z - q.z)} м`;
+	const pursuit = world.pitchRamp?.pursuit;
+	$('pursuit-row').hidden = !pursuit;
+	if (pursuit) $('r-pursuit').textContent = `${fmt(pursuit.R)} м, ${deg(pursuit.eta)}`;
+	const seen = world.radarActive && target ? world.radar.target : null;
+	$('radar-row').hidden = !seen;
+	if (seen) {
+		const cross = 2 * seen.R * world.radar.sigmaBetaDeg * Math.PI / 180;
+		$('r-radar').textContent = `${fmt(Math.hypot(seen.x - target.x, seen.z - target.z), 1)} м, ${fmt(cross, 1)} м`;
+	}
 	$('r-vel').textContent = `${fmt(q.x_dot)}, ${fmt(q.z_dot)} м/с`;
 	$('r-theta').textContent = deg(q.theta);
 	$('r-thetadot').textContent = fmt(q.theta_dot) + ' рад/с';
@@ -308,14 +368,21 @@ function updatePanel() {
 		$('r-alpha').classList.toggle('warn', q.airspeed > 1 && Math.abs(q.alpha) > q.alpha_stall);
 		$('r-ld').textContent = `${fmt(q.L, 1)}, ${fmt(q.D, 1)} Н`;
 		$('r-ma').textContent = fmt(q.M_a, 3) + ' Н·м';
-		const cruising = q.mode === 'velocity' && Math.abs(q.x_dot_sp) >= TRANSITION_SPEED - 1e-6;
-		$('btn-transition-label').textContent = cruising ? 'Повернутися до зависання' : 'Перехід у горизонтальний політ';
+		$('btn-transition-label').textContent = world.isCruising ? 'Повернутися до зависання' : 'Перехід у горизонтальний політ';
 	}
 	const rampStatus = $('pitch-ramp-status');
-	const phase = world.pitchRamp?.phase;
-	const status = phase ? PITCH_RAMP_STATUS[phase] : '';
+	const ramp = world.pitchRamp;
+	let status = ramp ? PITCH_RAMP_STATUS[ramp.phase] : '';
+	if (ramp?.routePoint) status = ROUTE_STATUS[ramp.guidance];
+	if (ramp?.pursuit) {
+		status = PURSUIT_STATUS[ramp.guidance];
+		const vx = world.targetMotion.vx;
+		if (vx < 0 && ramp.guidance === 'target-pn') status = 'Демонстрація насичення PN: a = 3V·dλ/dt зростає як 1/R² і впирається в a_max = 4 м/с²';
+		if (ramp.passZ !== null) status = 'Ціль пролетіла повз: горизонтальний політ на висоті прольоту';
+		else if (vx > 0 && world.pitchRampCruiseSpeed <= vx) status += '. Апарат не швидший за ціль: збільште крейсерську швидкість';
+	}
 	if (rampStatus.textContent !== status) rampStatus.textContent = status;
-	rampStatus.hidden = !phase;
+	rampStatus.hidden = !ramp;
 	const banner = $('banner');
 	banner.hidden = !(world.crashed || paused);
 	banner.textContent = world.crashed ? 'Аварія! Натисніть R, щоб почати знову' : 'Пауза (P)';
